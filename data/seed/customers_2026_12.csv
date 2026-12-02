@@ -1,0 +1,50 @@
+customer_id,full_name,email,signup_date,region,city,segment,acquisition_source
+C08715,Bui Van Viet,bui.van.viet.8715@example.com,2026-12-01,South,Vung Tau,Consumer,Organic
+C08716,Do Thanh Tuan,do.thanh.tuan.8716@example.com,2026-12-01,North,Ha Long,Consumer,Organic
+C08717,Bui Duc Tam,bui.duc.tam.8717@example.com,2026-12-01,North,Ha Long,Consumer,Google Ads
+C08718,Tran Thanh Quan,tran.thanh.quan.8718@example.com,2026-12-01,North,Hai Phong,Consumer,Email
+C08719,Vu Bao Tam,vu.bao.tam.8719@example.com,2026-12-01,South,Vung Tau,Consumer,Google Ads
+C08720,Phan Gia Viet,phan.gia.viet.8720@example.com,2026-12-01,Central,Nha Trang,Consumer,Referral
+C08721,Do Gia Long,do.gia.long.8721@example.com,2026-12-01,Central,Hue,Consumer,Referral
+C08722,Tran Duc Ngoc,tran.duc.ngoc.8722@example.com,2026-12-01,South,Vung Tau,Consumer,Organic
+C08723,Le Bao Huong,le.bao.huong.8723@example.com,2026-12-01,South,Vung Tau,Consumer,Organic
+C08724,Vo Duc Mai,vo.duc.mai.8724@example.com,2026-12-01,North,Hai Phong,Consumer,Google Ads
+C08725,Pham Bao Hoa,pham.bao.hoa.8725@example.com,2026-12-01,South,Can Tho,Business,Organic
+C08726,Tran Thi Hanh,tran.thi.hanh.8726@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Google Ads
+C08727,Nguyen Ngoc An,nguyen.ngoc.an.8727@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Facebook Ads
+C08728,Bui Duc Phuong,bui.duc.phuong.8728@example.com,2026-12-01,Central,Hue,Consumer,Organic
+C08729,Vu Ngoc Ngoc,vu.ngoc.ngoc.8729@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Referral
+C08730,Dang Thi Son,dang.thi.son.8730@example.com,2026-12-01,South,Vung Tau,Consumer,Facebook Ads
+C08731,Tran Hoang Hanh,tran.hoang.hanh.8731@example.com,2026-12-01,South,Can Tho,Consumer,Facebook Ads
+C08732,Phan Van Quynh,phan.van.quynh.8732@example.com,2026-12-01,North,Ha Noi,Consumer,Organic
+C08733,Vu Ngoc Mai,vu.ngoc.mai.8733@example.com,2026-12-01,North,Hai Phong,Consumer,Facebook Ads
+C08734,Vu Bao Huong,vu.bao.huong.8734@example.com,2026-12-01,North,Hai Phong,Consumer,Email
+C08735,Ngo Bao Hieu,ngo.bao.hieu.8735@example.com,2026-12-01,Central,Da Nang,Consumer,Organic
+C08736,Vu Gia Hoa,vu.gia.hoa.8736@example.com,2026-12-01,North,Ha Long,Consumer,Organic
+C08737,Phan Duc Lan,phan.duc.lan.8737@example.com,2026-12-01,South,Can Tho,Consumer,Organic
+C08738,Pham Duc Nhung,pham.duc.nhung.8738@example.com,2026-12-01,South,Can Tho,Consumer,Facebook Ads
+C08739,Tran Thi My,tran.thi.my.8739@example.com,2026-12-01,North,Hai Phong,Consumer,Google Ads
+C08740,Hoang Thi Mai,hoang.thi.mai.8740@example.com,2026-12-01,Central,Da Nang,Consumer,Referral
+C08741,Ho Ngoc Minh,ho.ngoc.minh.8741@example.com,2026-12-01,North,Ha Long,Consumer,Facebook Ads
+C08742,Hoang Thanh Giang,hoang.thanh.giang.8742@example.com,2026-12-01,South,Vung Tau,Consumer,Organic
+C08743,Le Hoang Thu,le.hoang.thu.8743@example.com,2026-12-01,Central,Hue,Consumer,Email
+C08744,Do Minh Hanh,do.minh.hanh.8744@example.com,2026-12-01,South,Can Tho,Consumer,Organic
+C08745,Ho Anh Giang,ho.anh.giang.8745@example.com,2026-12-01,South,Can Tho,Consumer,Google Ads
+C08746,Do Bao Hoa,do.bao.hoa.8746@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Organic
+C08747,Pham Anh Khanh,pham.anh.khanh.8747@example.com,2026-12-01,North,Ha Long,Consumer,Google Ads
+C08748,Tran Hoang Trang,tran.hoang.trang.8748@example.com,2026-12-01,Central,Nha Trang,Consumer,Email
+C08749,Vo Bao Lan,vo.bao.lan.8749@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Organic
+C08750,Hoang Hoang Hai,hoang.hoang.hai.8750@example.com,2026-12-02,North,Ha Noi,Consumer,Facebook Ads
+C08751,Ngo Anh Ngoc,ngo.anh.ngoc.8751@example.com,2026-12-02,Central,Da Nang,Consumer,Organic
+C08752,Vu Gia Long,vu.gia.long.8752@example.com,2026-12-02,South,Ho Chi Minh City,Consumer,Organic
+C08753,Phan Bao Hoa,phan.bao.hoa.8753@example.com,2026-12-02,North,Ha Long,Consumer,Google Ads
+C08754,Ho Bao Binh,ho.bao.binh.8754@example.com,2026-12-02,North,Ha Long,Consumer,Organic
+C08755,Vu Ngoc Tuan,vu.ngoc.tuan.8755@example.com,2026-12-02,Central,Da Nang,Consumer,Facebook Ads
+C08756,Vu Duc Hai,vu.duc.hai.8756@example.com,2026-12-02,South,Can Tho,Consumer,Referral
+C08757,Phan Minh Son,phan.minh.son.8757@example.com,2026-12-02,South,Can Tho,Consumer,Referral
+C08758,Phan Ngoc Yen,phan.ngoc.yen.8758@example.com,2026-12-02,North,Ha Noi,Consumer,Google Ads
+C08759,Duong Gia Quan,duong.gia.quan.8759@example.com,2026-12-02,South,Ho Chi Minh City,Business,Organic
+C08760,Pham Minh Binh,pham.minh.binh.8760@example.com,2026-12-02,North,Ha Noi,Consumer,Facebook Ads
+C08761,Duong Thanh Binh,duong.thanh.binh.8761@example.com,2026-12-02,South,Ho Chi Minh City,Consumer,Google Ads
+C08762,Vo Duc Tam,vo.duc.tam.8762@example.com,2026-12-02,North,Hai Phong,Consumer,Organic
+C08763,Vo Hoang Ngoc,vo.hoang.ngoc.8763@example.com,2026-12-02,South,Can Tho,Consumer,Email

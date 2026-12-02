@@ -1,0 +1,6 @@
+order_id,order_datetime,customer_id,region,city,product_category,product_name,sales_channel,device,payment_method,discount_code,unit_price,quantity,discount_amount,order_value,status
+O015601,2026-12-05 10:00:00,C03376,South,Can Tho,Equipment,Cold Brew Kit,Mobile Web,Desktop,E-wallet,COFFEE10,29.90,1,2.99,26.91,completed
+O015602,2026-12-06 10:00:00,C00729,North,Hai Phong,Coffee Beans,Espresso Blend 1kg,Mobile Web,Mobile,Cash on delivery,,24.00,1,0.00,24.00,completed
+O015603,2026-12-07 10:00:00,C08342,South,Vung Tau,Equipment,Moka Pot,Website,Desktop,E-wallet,COFFEE10,47.19,1,4.72,42.47,completed
+O015604,2026-12-08 10:00:00,C03628,North,Ha Long,Equipment,Phin Filter Set,Mobile Web,Mobile,Cash on delivery,,9.90,1,0.00,9.90,completed
+O015605,2026-12-09 10:00:00,C03983,South,Vung Tau,Merchandise,Tote Bag,Website,Mobile,Card,,6.90,1,0.00,6.90,completed

@@ -1,61 +1,80 @@
-"""Đăng nhập mẫu, phiên 30 phút, thông báo no access."""
-from datetime import datetime, timedelta
+"""Đăng nhập, phiên 30 phút, phân quyền theo vai trò (NFR-03, NFR-04)."""
+from datetime import timedelta
 
-from app import auth
-from conftest import ADMIN, HOA, NAM, login
+import pytest
 
-
-def test_accounts_list_has_8_sample_users(client):
-    accounts = client.get("/api/auth/accounts").json()
-    assert [a["name"] for a in accounts] == ["Admin An", "Hoa", "Len", "Phu", "Yuki", "Mai", "Bao", "Nam"]
-    assert [a["is_active"] for a in accounts].count(False) == 1
+from app import auth, config
+from conftest import BAO, DM, EMAILS, HOA, NAM, PASSWORD, UA, login
 
 
-def test_data_needs_sign_in(client):
-    assert client.get("/api/kpis").status_code == 401
-
-
-def test_deactivated_user_cannot_sign_in(client):
-    r = client.post("/api/auth/login", json={"user_id": NAM})
-    assert r.status_code == 403
-    assert "deactivated" in r.json()["detail"]
-
-
-def test_sign_in_and_out(client):
-    user = login(client, HOA)
-    assert user["name"] == "Hoa" and not user["is_admin"]
+def test_password_login(client):
+    r = client.post("/api/auth/login", json={"email": EMAILS[HOA], "password": PASSWORD})
+    assert r.status_code == 200 and r.json()["system_role"] == "Business User"
     assert client.get("/api/auth/me").json()["id"] == HOA
-    client.post("/api/auth/logout")
-    assert client.get("/api/auth/me").status_code == 401
 
 
-def test_session_ends_after_30_minutes_idle(client, monkeypatch):
-    start = datetime(2026, 11, 8, 9, 0, 0)
-    monkeypatch.setattr(auth, "now", lambda: start)
-    login(client, ADMIN)
-    monkeypatch.setattr(auth, "now", lambda: start + timedelta(minutes=29))
-    assert client.get("/api/auth/me").status_code == 200   # còn hoạt động, đặt lại mốc
-    monkeypatch.setattr(auth, "now", lambda: start + timedelta(minutes=58))
-    assert client.get("/api/auth/me").status_code == 200   # 29 phút sau lần trước
-    monkeypatch.setattr(auth, "now", lambda: start + timedelta(minutes=89))
-    assert client.get("/api/auth/me").status_code == 401   # 31 phút không hoạt động
+def test_wrong_password(client):
+    r = client.post("/api/auth/login", json={"email": EMAILS[HOA], "password": "wrong"})
+    assert r.status_code == 401 and "incorrect" in r.json()["detail"]
 
 
-def test_kpis_endpoint(client):
+def test_passwords_are_salted_hashes(conn):
+    rows = conn.execute("SELECT password_salt, password_hash FROM users").fetchall()
+    assert len({r["password_salt"] for r in rows}) == len(rows)          # salt riêng
+    assert len({r["password_hash"] for r in rows}) == len(rows)          # cùng mật khẩu, hash khác
+    assert all(PASSWORD not in r["password_hash"] for r in rows)
+    assert auth.hash_password(PASSWORD, rows[0]["password_salt"]) == rows[0]["password_hash"]
+
+
+def test_deactivated_account_cannot_sign_in(client):
+    r = client.post("/api/auth/login", json={"email": "nam@bizboard.demo", "password": PASSWORD})
+    assert r.status_code == 403
+    assert client.post("/api/auth/sample-login", json={"user_id": NAM}).status_code == 403
+
+
+def test_sign_in_required(client):
+    client.cookies.clear()
+    assert client.get("/api/dashboard").status_code == 401
+    assert client.get("/api/files").status_code == 401
+
+
+def test_session_ends_after_30_idle_minutes(client, monkeypatch):
     login(client, HOA)
-    data = client.get("/api/kpis?period=last_7_days").json()
-    assert data["period"]["dates_text"] == "1 to 7 Nov"
-    v = {k["name"]: k["value"] for k in data["kpis"]}
-    assert v["Total Sales"] == 421 and v["Total Revenue"] == 15641.04
-    north = client.get("/api/kpis", params={"start": "2026-11-01", "end": "2026-11-07",
-                                             "filter": "region:North"}).json()
-    assert north["filter"]["label"] == "Region: North"
-    assert {k["name"]: k["value"] for k in north["kpis"]}["Total Sales"] == 147
+    later = config.now() + timedelta(minutes=31)
+    monkeypatch.setattr(auth, "now", lambda: later)
+    r = client.get("/api/dashboard")
+    assert r.status_code == 401 and "session has ended" in r.json()["detail"]
 
 
-def test_kpis_bad_input(client):
+def test_activity_keeps_session_alive(client, monkeypatch):
     login(client, HOA)
-    assert client.get("/api/kpis?period=yesterday").status_code == 400
-    assert client.get("/api/kpis?start=2026-11-07&end=2026-11-01").status_code == 400
-    assert client.get("/api/kpis?start=2026-11-01&end=2026-11-20").status_code == 400
-    assert client.get("/api/kpis?filter=colour:red").status_code == 400
+    t = config.now()
+    for minutes in (20, 40, 60):
+        monkeypatch.setattr(auth, "now", lambda m=minutes: t + timedelta(minutes=m))
+        assert client.get("/api/dashboard").status_code == 200
+
+
+BUSINESS = ["/api/dashboard", "/api/widgets", "/api/reports", "/api/snapshots", "/api/alert-rules",
+            "/api/analytics/filters", "/api/my-groups"]
+ADMIN = ["/api/groups", "/api/accounts", "/api/membership-log"]
+DATA = ["/api/files", "/api/action-log"]
+
+
+@pytest.mark.parametrize("user,allowed,denied", [
+    (HOA, BUSINESS, ADMIN + DATA),
+    (UA, ADMIN, BUSINESS + DATA),
+    (DM, DATA, BUSINESS + ADMIN),
+])
+def test_role_screens(client, user, allowed, denied):
+    login(client, user)
+    for path in allowed:
+        assert client.get(path).status_code == 200, path
+    for path in denied:
+        r = client.get(path)
+        assert r.status_code == 403 and r.json()["detail"] == auth.NO_ACCESS, path
+
+
+def test_everyone_gets_notifications(client):
+    for u in (HOA, UA, DM, BAO):
+        login(client, u)
+        assert client.get("/api/notifications").status_code == 200

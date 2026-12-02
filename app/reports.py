@@ -1,17 +1,22 @@
-"""Báo cáo PDF (bản chụp số liệu tại lúc tạo) và báo cáo định kỳ."""
+"""Báo cáo PDF và báo cáo định kỳ (UC-011).
+
+- Báo cáo là bản chụp số liệu lúc tạo: refresh dữ liệu hay gỡ file sau đó không làm đổi PDF.
+- Mọi lần xuất PDF (tay hoặc định kỳ) được ghi vào action log.
+- Chủ sở hữu xóa báo cáo: ẩn khỏi danh sách, bỏ chia sẻ; bản sao giữ 30 ngày cho Data Manager.
+"""
 import calendar
 import json
 import logging
 import sqlite3
-from datetime import datetime, timedelta
-from pathlib import Path
+from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import alerts, config, db, kpi, notify, pdf
+from . import actionlog, alerts, config, db, kpi, notify, pdf, shares
 
 log = logging.getLogger("bizboard.reports")
 FMT = "%Y-%m-%d %H:%M:%S"
-FREQUENCIES = ("daily", "weekly", "monthly")
+FREQUENCIES = {"daily": "Daily", "weekly": "Weekly", "monthly": "Monthly"}
+PERIOD_KEYS = kpi.DASHBOARD_PERIODS + ["custom"]
 
 
 class ReportError(Exception):
@@ -22,40 +27,48 @@ class ReportError(Exception):
         self.status, self.message, self.extra = status, message, extra
 
 
-def default_name(kpis: list[str], period_label: str) -> str:
-    head = ", ".join(kpis) if len(kpis) <= 2 else f"{kpis[0]} and {len(kpis) - 1} more KPIs"
-    return f"{head}, {period_label}"
+def default_name(period: kpi.Period, generated_at: str) -> str:
+    """Tên mặc định từ kỳ và ngày giờ tạo, ví dụ 'Last 7 days report, 2 Dec 2026 09:55'."""
+    t = datetime.strptime(generated_at, FMT)
+    return f"{period.label} report, {t.day} {t:%b %Y %H:%M}"
 
 
-def _validate(kpis: list[str], period_key: str) -> kpi.Period:
+def validate(kpis: list[str], period_key: str, start: Optional[str] = None, end: Optional[str] = None) -> kpi.Period:
     if not kpis:
         raise ReportError(400, "Choose at least one KPI.")
     unknown = [k for k in kpis if k not in kpi.KPI_NAMES]
     if unknown:
         raise ReportError(400, f"Unknown KPI: {', '.join(unknown)}")
-    if len(set(kpis)) != len(kpis):
-        raise ReportError(400, "Each KPI can be chosen only once.")
-    if period_key not in kpi.DASHBOARD_PERIODS:
-        raise ReportError(400, "Choose a valid period: Today, Last 7 days, Last 30 days or This month.")
-    return kpi.resolve_period(period_key)
+    if period_key not in PERIOD_KEYS:
+        raise ReportError(400, "Choose a period: Today, Last 7 days, Last 30 days, This month or Custom range.")
+    if period_key != "custom":
+        return kpi.resolve_period(period_key)
+    try:
+        s, e = date.fromisoformat(start or ""), date.fromisoformat(end or "")
+    except ValueError:
+        raise ReportError(400, "Choose a start date and an end date for the custom range.")
+    try:
+        return kpi.custom_period(s, e)
+    except ValueError as err:
+        raise ReportError(400, f"{err} Fix the custom range.")
 
 
-def generate(conn: sqlite3.Connection, owner: dict, kpis: list[str], period_key: str,
-             name: Optional[str] = None, confirm_skip: bool = False, schedule_id: Optional[int] = None) -> dict:
-    """Tạo báo cáo. KPI không có dữ liệu cần xác nhận "Generate without them" (confirm_skip)."""
-    period = _validate(kpis, period_key)
+def generate(conn: sqlite3.Connection, owner: dict, kpis: list[str], period_key: str, start: Optional[str] = None,
+             end: Optional[str] = None, confirm_partial: bool = False, schedule_id: Optional[int] = None) -> dict:
+    """Tạo báo cáo. Một số KPI không có dữ liệu: cần xác nhận (confirm_partial)."""
+    period = validate(kpis, period_key, start, end)
     results = [kpi.compute(conn, k, period) for k in kpi.KPI_NAMES if k in kpis]   # giữ thứ tự KPI chung
     with_data = [r for r in results if r.status == "ok"]
     missing = [r.name for r in results if r.status != "ok"]
     if not with_data:
         raise ReportError(422, f"None of the selected KPIs have data for {period.label}: {period.dates_text}. "
                                "No report was created.", missing=missing)
-    if missing and not confirm_skip:
-        raise ReportError(409, "Some selected KPIs have no data for this period.", missing=missing,
-                          period=period.to_dict())
+    if missing and not confirm_partial:
+        raise ReportError(409, f"These KPIs have no data for {period.label}: {period.dates_text}.",
+                          missing=missing, period=period.to_dict())
 
-    name = (name or "").strip() or default_name(kpis, period.label)
-    generated_at = datetime.now().strftime(FMT)
+    generated_at = config.now().strftime(FMT)
+    name = default_name(period, generated_at)
     period_text = f"{period.label}: {period.dates_text} {period.end.year}"
     cur = conn.execute(
         "INSERT INTO reports (owner_id, name, kpis_json, period_start, period_end, period_label, generated_at,"
@@ -74,7 +87,8 @@ def generate(conn: sqlite3.Connection, owner: dict, kpis: list[str], period_key:
         conn.execute("DELETE FROM reports WHERE id = ?", (report_id,))
         raise ReportError(500, "The PDF could not be created, so no report was saved. Please try again.")
     conn.execute("UPDATE reports SET pdf_path = ? WHERE id = ?", (str(path), report_id))
-    return get(conn, report_id)
+    actionlog.record(conn, owner["id"], "pdf_export", "report", report_id, name, scheduled=schedule_id is not None)
+    return get(conn, report_id) | {"skipped": missing}
 
 
 def get(conn: sqlite3.Connection, report_id: int) -> Optional[dict]:
@@ -85,43 +99,41 @@ def get(conn: sqlite3.Connection, report_id: int) -> Optional[dict]:
     d = dict(row)
     d["kpis"] = json.loads(d.pop("kpis_json"))
     d["period"] = {"label": d["period_label"], "start": d["period_start"], "end": d["period_end"],
-                   "dates_text": kpi.format_range(datetime.fromisoformat(d["period_start"]).date(),
-                                                  datetime.fromisoformat(d["period_end"]).date())}
+                   "dates_text": kpi.format_range(date.fromisoformat(d["period_start"]),
+                                                  date.fromisoformat(d["period_end"]))}
     return d
 
 
 def delete(conn: sqlite3.Connection, report_id: int) -> None:
-    """Xóa báo cáo, bỏ mọi chia sẻ (người nhận mất quyền) và file PDF."""
-    r = get(conn, report_id)
-    conn.execute("DELETE FROM shares WHERE item_type = 'report' AND item_id = ?", (report_id,))
-    conn.execute("DELETE FROM notes WHERE report_id = ?", (report_id,))
-    conn.execute("DELETE FROM reports WHERE id = ?", (report_id,))
-    if r and r["pdf_path"]:
-        Path(r["pdf_path"]).unlink(missing_ok=True)
+    """Ẩn khỏi danh sách và bỏ mọi chia sẻ. PDF giữ 30 ngày cho Data Manager (action log)."""
+    shares.stop_all(conn, "report", report_id)
+    conn.execute("UPDATE reports SET deleted_at = ? WHERE id = ?", (config.now().strftime(FMT), report_id))
 
 
 def list_for(conn: sqlite3.Connection, user_id: str) -> dict:
-    cols = "r.id, r.owner_id, u.name AS owner_name, r.name, r.period_label, r.period_start, r.period_end, r.generated_at"
+    cols = ("r.id, r.owner_id, u.name AS owner_name, r.name, r.period_label, r.period_start, r.period_end,"
+            " r.generated_at, r.schedule_id")
     mine = conn.execute(f"SELECT {cols} FROM reports r JOIN users u ON u.id = r.owner_id"
-                        " WHERE r.owner_id = ? ORDER BY r.generated_at DESC, r.id DESC", (user_id,)).fetchall()
+                        " WHERE r.owner_id = ? AND r.deleted_at IS NULL ORDER BY r.generated_at DESC, r.id DESC",
+                        (user_id,)).fetchall()
     shared = conn.execute(
         f"SELECT DISTINCT {cols} FROM reports r JOIN users u ON u.id = r.owner_id"
-        " JOIN shares s ON s.item_type = 'report' AND s.item_id = r.id"
-        " WHERE r.owner_id != ? AND ((s.target_type = 'user' AND s.target_id = ?) OR"
-        "  (s.target_type = 'group' AND s.target_id IN (SELECT group_id FROM group_members WHERE user_id = ?)))"
-        " ORDER BY r.generated_at DESC, r.id DESC", (user_id, user_id, user_id)).fetchall()
+        " JOIN shares s ON s.item_type = 'report' AND s.item_id = r.id JOIN group_members m ON m.group_id = s.group_id"
+        " WHERE m.user_id = ? AND r.owner_id != ? AND r.deleted_at IS NULL ORDER BY r.generated_at DESC, r.id DESC",
+        (user_id, user_id)).fetchall()
 
-    def item(row) -> dict:
+    def item(row, with_shares: bool) -> dict:
         d = dict(row)
-        d["dates_text"] = kpi.format_range(datetime.fromisoformat(d["period_start"]).date(),
-                                           datetime.fromisoformat(d["period_end"]).date())
+        d["dates_text"] = kpi.format_range(date.fromisoformat(d["period_start"]), date.fromisoformat(d["period_end"]))
+        if with_shares:
+            d["shared_with"] = [s["group_name"] for s in shares.list_shares(conn, "report", d["id"])]
         return d
-    return {"mine": [item(r) for r in mine], "shared_with_me": [item(r) for r in shared]}
+    return {"mine": [item(r, True) for r in mine], "shared_with_me": [item(r, False) for r in shared]}
 
 
 # ------------------------------------------------------------------ lịch định kỳ
 
-def _next_run(at: datetime, frequency: str) -> datetime:
+def next_run(at: datetime, frequency: str) -> datetime:
     if frequency == "daily":
         return at + timedelta(days=1)
     if frequency == "weekly":
@@ -135,19 +147,9 @@ def _next_run(at: datetime, frequency: str) -> datetime:
 def _schedule_dict(row) -> dict:
     d = dict(row)
     d["kpis"] = json.loads(d.pop("kpis_json"))
-    d["active"] = bool(d["active"])
-    d["period_label"] = kpi.PERIOD_LABELS.get(d["period_key"], d["period_key"])
+    d["period_label"] = kpi.PERIOD_LABELS[d["period_key"]]
+    d["frequency_label"] = FREQUENCIES[d["frequency"]]
     return d
-
-
-def _validate_schedule(kpis: list[str], period_key: str, frequency: str, first_run: str) -> datetime:
-    _validate(kpis, period_key)
-    if frequency not in FREQUENCIES:
-        raise ReportError(400, "Choose how often: daily, weekly or monthly.")
-    try:
-        return datetime.fromisoformat(first_run).replace(second=0, microsecond=0)
-    except (TypeError, ValueError):
-        raise ReportError(400, "Enter the date and time of the first run.")
 
 
 def list_schedules(conn: sqlite3.Connection, user_id: str) -> list[dict]:
@@ -160,57 +162,58 @@ def get_schedule(conn: sqlite3.Connection, schedule_id: int) -> Optional[dict]:
     return _schedule_dict(row) if row else None
 
 
-def create_schedule(conn: sqlite3.Connection, user_id: str, kpis: list[str], period_key: str, frequency: str,
-                    first_run: str, name: Optional[str] = None) -> dict:
-    run_at = _validate_schedule(kpis, period_key, frequency, first_run)
-    name = (name or "").strip() or default_name(kpis, kpi.PERIOD_LABELS[period_key])
-    cur = conn.execute("INSERT INTO report_schedules (owner_id, name, kpis_json, period_key, frequency, next_run,"
-                       " active) VALUES (?,?,?,?,?,?,1)",
-                       (user_id, name, json.dumps(kpis), period_key, frequency, run_at.strftime(FMT)))
+def create_schedule(conn: sqlite3.Connection, user_id: str, kpis: list[str], period_key: str, frequency: str) -> dict:
+    """Báo cáo định kỳ dùng kỳ có sẵn (kỳ tự trượt theo ngày chạy); lần chạy đầu sau một chu kỳ."""
+    if period_key == "custom":
+        raise ReportError(400, "A scheduled report needs a predefined period, not a custom range.")
+    validate(kpis, period_key)
+    if frequency not in FREQUENCIES:
+        raise ReportError(400, "Choose how often: Daily, Weekly or Monthly.")
+    at = config.now().replace(second=0)
+    cur = conn.execute("INSERT INTO report_schedules (owner_id, kpis_json, period_key, frequency, created_at, next_run)"
+                       " VALUES (?,?,?,?,?,?)", (user_id, json.dumps(kpis), period_key, frequency,
+                                                 at.strftime(FMT), next_run(at, frequency).strftime(FMT)))
     return get_schedule(conn, cur.lastrowid)
 
 
-def update_schedule(conn: sqlite3.Connection, schedule_id: int, kpis: list[str], period_key: str, frequency: str,
-                    first_run: str, name: Optional[str], active: bool) -> dict:
-    run_at = _validate_schedule(kpis, period_key, frequency, first_run)
-    name = (name or "").strip() or default_name(kpis, kpi.PERIOD_LABELS[period_key])
-    conn.execute("UPDATE report_schedules SET name = ?, kpis_json = ?, period_key = ?, frequency = ?, next_run = ?,"
-                 " active = ? WHERE id = ?",
-                 (name, json.dumps(kpis), period_key, frequency, run_at.strftime(FMT), int(active), schedule_id))
-    return get_schedule(conn, schedule_id)
-
-
-def delete_schedule(conn: sqlite3.Connection, schedule_id: int) -> None:
+def cancel_schedule(conn: sqlite3.Connection, schedule_id: int) -> None:
+    """Dừng các lần chạy sau; báo cáo đã tạo vẫn giữ."""
     conn.execute("DELETE FROM report_schedules WHERE id = ?", (schedule_id,))
 
 
-def run_due_schedules(at: Optional[datetime] = None) -> list[dict]:
-    """Chạy các lịch đến hạn: tạo PDF, thêm vào danh sách, báo cho người dùng; lỗi thì cũng báo."""
-    at = at or datetime.now()
+def run_due_schedules(at: Optional[datetime] = None, force_ids: Optional[list[int]] = None) -> list[dict]:
+    """Chạy các lịch đến hạn. Có báo cáo hay không, người dùng đều được báo trong app và qua email."""
+    at = at or config.now()
     done = []
     with db.get_conn() as conn:
-        due = conn.execute("SELECT s.*, u.name AS owner_name FROM report_schedules s JOIN users u ON u.id = s.owner_id"
-                           " WHERE s.active = 1 AND s.next_run <= ? ORDER BY s.id", (at.strftime(FMT),)).fetchall()
+        if force_ids:
+            marks = ",".join("?" * len(force_ids))
+            due = conn.execute(f"SELECT s.*, u.name AS owner_name FROM report_schedules s JOIN users u ON u.id = s.owner_id"
+                               f" WHERE s.id IN ({marks}) ORDER BY s.id", force_ids).fetchall()
+        else:
+            due = conn.execute("SELECT s.*, u.name AS owner_name FROM report_schedules s JOIN users u ON u.id = s.owner_id"
+                               " WHERE s.next_run <= ? AND u.status = 'Active' ORDER BY s.id",
+                               (at.strftime(FMT),)).fetchall()
     for s in due:
         owner = {"id": s["owner_id"], "name": s["owner_name"]}
+        label = f"{FREQUENCIES[s['frequency']]} report ({kpi.PERIOD_LABELS[s['period_key']]})"
         with db.get_conn() as conn:
             try:
-                report = generate(conn, owner, json.loads(s["kpis_json"]), s["period_key"], s["name"],
-                                  confirm_skip=True, schedule_id=s["id"])
+                report = generate(conn, owner, json.loads(s["kpis_json"]), s["period_key"],
+                                  confirm_partial=True, schedule_id=s["id"])
                 notify.notify(conn, owner["id"], "report", f"Scheduled report ready: {report['name']}",
-                              f"Your {s['frequency']} report for {report['period']['label']}: "
-                              f"{report['period']['dates_text']} was added to your report list.",
-                              link=f"#/report/{report['id']}")
-                error = None
+                              f"Your {label.lower()} for {report['period']['dates_text']} was added to My reports.",
+                              email=True, link=f"#/report/{report['id']}")
+                result = f"Created {report['name']}"
                 done.append({"schedule_id": s["id"], "report_id": report["id"]})
             except ReportError as e:
-                error = e.message
-                notify.notify(conn, owner["id"], "report", f"Scheduled report failed: {s['name']}",
-                              f"The scheduled report could not be created. {e.message}", link="#/reports")
-                done.append({"schedule_id": s["id"], "error": error})
+                notify.notify(conn, owner["id"], "report", f"Scheduled report not created: {label}",
+                              f"No report was created this time. {e.message}", email=True, link="#/reports")
+                result = f"Not created: {e.message}"
+                done.append({"schedule_id": s["id"], "error": e.message})
             nxt = datetime.strptime(s["next_run"], FMT)
             while nxt <= at:
-                nxt = _next_run(nxt, s["frequency"])
-            conn.execute("UPDATE report_schedules SET next_run = ?, last_error = ? WHERE id = ?",
-                         (nxt.strftime(FMT), error, s["id"]))
+                nxt = next_run(nxt, s["frequency"])
+            conn.execute("UPDATE report_schedules SET next_run = ?, last_result = ? WHERE id = ?",
+                         (nxt.strftime(FMT), result, s["id"]))
     return done

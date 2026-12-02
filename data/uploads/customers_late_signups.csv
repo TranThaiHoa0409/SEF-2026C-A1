@@ -1,0 +1,9 @@
+customer_id,full_name,email,signup_date,region,city,segment,acquisition_source
+C08764,Phan Bao Ha,late.signup.8764@example.com,2026-12-01,North,Hai Phong,Consumer,Referral
+C08765,Duong Gia Minh,late.signup.8765@example.com,2026-12-01,South,Can Tho,Consumer,Organic
+C08766,Bui Thi Nhung,late.signup.8766@example.com,2026-12-01,South,Can Tho,Consumer,Organic
+C08767,Do Anh Thu,late.signup.8767@example.com,2026-12-01,South,Can Tho,Consumer,Organic
+C08768,Tran Van Son,late.signup.8768@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Organic
+C08769,Do Bao Hanh,late.signup.8769@example.com,2026-12-01,South,Ho Chi Minh City,Consumer,Referral
+C08770,Do Duc Huong,late.signup.8770@example.com,2026-12-01,North,Ha Long,Consumer,Google Ads
+C08771,Dang Van Minh,late.signup.8771@example.com,2026-12-01,North,Ha Long,Consumer,Organic

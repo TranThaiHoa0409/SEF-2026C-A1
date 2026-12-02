@@ -1,0 +1,16 @@
+order_id,order_datetime,customer_id,region,city,product_category,product_name,sales_channel,device,payment_method,discount_code,unit_price,quantity,discount_amount,order_value,status
+O015512,2026-12-01 00:17:26,C04164,North,Ha Long,Equipment,Hand Grinder,Marketplace,Desktop,Card,,38.50,2,0.00,77.00,refunded
+O015513,2026-12-01 00:46:30,C01288,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Website,Mobile,Card,,14.50,1,0.00,14.50,refunded
+O015514,2026-12-01 01:43:05,C07817,Central,Hue,Equipment,Phin Filter Set,Mobile Web,Mobile,Card,,9.90,1,0.00,9.90,refunded
+O015621,2026-12-01 02:30:06,C04400,South,Can Tho,Coffee Beans,Arabica Beans 500g,Marketplace,Desktop,Card,,14.50,1,0.00,14.50,completed
+O015622,2026-12-01 05:54:20,C04298,South,Ho Chi Minh City,Coffee Beans,Single Origin Da Lat 250g,Marketplace,Mobile,E-wallet,,16.80,1,0.00,16.80,completed
+O015623,2026-12-01 06:09:52,C01512,Central,Da Nang,Merchandise,Tote Bag,Marketplace,Mobile,Card,,6.90,1,0.00,6.90,completed
+O015624,2026-12-01 07:16:32,C08149,South,Vung Tau,Equipment,Phin Filter Set,Marketplace,Desktop,Card,,9.90,1,0.00,9.90,completed
+O015625,2026-12-01 08:20:42,C00500,South,Vung Tau,Equipment,Hand Grinder,Mobile Web,Mobile,E-wallet,COFFEE10,38.50,1,3.85,34.65,completed
+O015626,2026-12-01 08:55:13,C03282,North,Ha Long,Coffee Beans,Espresso Blend 1kg,Website,Mobile,Card,WELCOME,24.00,3,10.80,61.20,completed
+O015627,2026-12-01 09:18:18,C01991,North,Hai Phong,Equipment,Phin Filter Set,Mobile Web,Mobile,Card,FREESHIP,9.90,1,0.50,9.40,completed
+O015628,2026-12-01 09:28:43,C03680,South,Can Tho,Equipment,Hand Grinder,Marketplace,Desktop,Card,,38.50,1,0.00,38.50,completed
+O015629,2026-12-01 09:30:14,C03602,North,Ha Noi,Coffee Beans,Arabica Beans 500g,Mobile Web,Desktop,Card,,14.50,3,0.00,43.50,completed
+O015630,2026-12-01 09:57:05,C00913,South,Ho Chi Minh City,Equipment,Phin Filter Set,Website,Tablet,E-wallet,,9.90,2,0.00,19.80,completed
+O015631,2026-12-01 10:06:08,C01431,South,Ho Chi Minh City,Coffee Beans,Arabica Beans 500g,Website,Mobile,E-wallet,,14.50,1,0.00,14.50,completed
+O015632,2026-12-01 10:19:37,C00441,North,Ha Noi,Coffee Beans,Espresso Blend 1kg,Website,Desktop,E-wallet,,24.00,2,0.00,48.00,completed

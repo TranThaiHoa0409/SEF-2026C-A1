@@ -1,0 +1,42 @@
+{
+  "generated_with_end": "2026-12-02 09:53",
+  "start": "2026-06-01",
+  "demo_password": "BizBoard@2026",
+  "orders": 15620,
+  "customers": 8763,
+  "app_sessions": 56665,
+  "seed_files": [
+    "app_sessions_2026_06.csv",
+    "app_sessions_2026_07.csv",
+    "app_sessions_2026_08.csv",
+    "app_sessions_2026_09.csv",
+    "app_sessions_2026_10.csv",
+    "app_sessions_2026_11.csv",
+    "app_sessions_2026_12.csv",
+    "customers_2026_01_to_05.csv",
+    "customers_2026_06.csv",
+    "customers_2026_07.csv",
+    "customers_2026_08.csv",
+    "customers_2026_09.csv",
+    "customers_2026_10.csv",
+    "customers_2026_11.csv",
+    "customers_2026_12.csv",
+    "orders_2026_06.csv",
+    "orders_2026_07.csv",
+    "orders_2026_08.csv",
+    "orders_2026_09.csv",
+    "orders_2026_10.csv",
+    "orders_2026_11.csv",
+    "orders_2026_12.csv"
+  ],
+  "upload_samples": {
+    "orders_corrections_and_late_orders.csv": "Valid. 12 new orders on 2026-12-01 and 3 orders of 2026-12-01 changed to refunded. Approve it to see the dashboard change; remove it to go back.",
+    "customers_late_signups.csv": "Valid. 8 customers who signed up on 2026-12-01.",
+    "orders_missing_column.csv": "Rejected: the order_value column is missing.",
+    "orders_header_only.csv": "Rejected: header row only, no data rows.",
+    "orders_bad_values.csv": "Rejected: 5 rows with a wrong date, negative quantity, text value, blank ID, unknown status.",
+    "orders_future_dates.csv": "Rejected: order dates are in the future.",
+    "orders_duplicate_ids.csv": "Rejected: order_id O015601 appears twice.",
+    "orders_november.xlsx": "Rejected: file type not supported (only .csv)."
+  }
+}

@@ -1,17 +1,33 @@
 """Cấu hình chung của prototype."""
 import os
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+SEED_DIR = DATA_DIR / "seed"
 STATIC_DIR = ROOT / "static"
 
-# "Hôm nay" cố định để Last 7 days = 1 đến 7 Nov (xem data/README.md).
-TODAY = date(2026, 11, 8)
+
+def now() -> datetime:
+    """Giờ hiện tại. Mặc định là giờ thật của máy.
+
+    BIZBOARD_NOW="YYYY-MM-DD HH:MM" cố định giờ (test và demo dùng để số liệu không đổi theo ngày chạy).
+    """
+    fixed = os.environ.get("BIZBOARD_NOW")
+    if fixed:
+        return datetime.strptime(fixed, "%Y-%m-%d %H:%M")
+    return datetime.now().replace(microsecond=0)
+
+
+def today() -> date:
+    return now().date()
+
 
 SESSION_TIMEOUT_MINUTES = 30
 REFRESH_INTERVAL_MINUTES = 5
+# Bản sao báo cáo/snapshot người dùng đã xóa được giữ cho Data Manager xem trong 30 ngày.
+DELETED_COPY_DAYS = 30
 
 
 def db_path() -> Path:
@@ -23,7 +39,7 @@ def scheduler_enabled() -> bool:
     return os.environ.get("BIZBOARD_NO_SCHEDULER") != "1"
 
 
-# Cảnh báo xét giá trị KPI của ngày đầy đủ gần nhất (hôm qua = 7 Nov).
+# Cảnh báo xét giá trị KPI của ngày đầy đủ gần nhất (hôm qua).
 ALERT_DAY_OFFSET = 1
 
 # Email giả: lần gửi đầu ngay khi đến lượt (job chạy mỗi MAIL_POLL_SECONDS, dưới 1 phút),

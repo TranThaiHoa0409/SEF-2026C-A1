@@ -1,244 +1,155 @@
-"""Bước 2: danh mục widget, lưu lựa chọn, bố cục, kỳ, snapshot."""
-import json
+"""Dashboard, kỳ, snapshot và chia sẻ snapshot (UC-001 đến UC-006)."""
+from datetime import timedelta
 
-from app import auth, db
-from conftest import ADMIN, DATA, HOA, PHU, login
+from app import config, dashboard
+from conftest import BAO, DM, HOA, LEN, MAI, PHU, YUKI, login
 
-DEFAULT = ["total_revenue.summary", "total_sales.summary", "new_customers.summary", "active_users.summary"]
-LEN, MAI, YUKI = "U03", "U06", "U05"
-
-
-def ids(client):
-    return [w["id"] for w in client.get("/api/dashboard").json()["widgets"]]
+TODAY = config.today()
 
 
-# ------------------------------------------------------------------ danh mục
-
-def test_catalogue_has_13_widgets_grouped(client):
-    login(client, HOA)
-    cat = client.get("/api/widgets").json()
-    assert cat["groups"] == ["Sales", "Revenue", "Customers", "App usage"]
-    widgets = cat["widgets"]
-    assert len(widgets) == 13
-    assert sum(w["type"] == "summary" for w in widgets) == 8
-    assert {w["kpi"] for w in widgets if w["type"] == "chart"} == {
-        "Total Sales", "Average Order Value", "Total Revenue", "New Customers", "Active Users"}
-    groups = [w["group"] for w in widgets]
-    assert groups == sorted(groups, key=cat["groups"].index)   # theo nhóm
-    assert {w["id"] for w in widgets if w["added"]} == set(DEFAULT)
-
-
-def test_catalogue_marks_no_data_for_period(client):
-    login(client, HOA)
-    client.put("/api/dashboard/period", json={"period_key": "today"})   # 8 Nov chưa có dữ liệu
-    cat = client.get("/api/widgets").json()
-    assert all(w["no_data"] for w in cat["widgets"])
-    assert len(cat["widgets"]) == 13   # vẫn hiện đủ
-
-
-def test_catalogue_same_for_everyone(client):
-    login(client, HOA)
-    a = [w["id"] for w in client.get("/api/widgets").json()["widgets"]]
-    login(client, PHU)
-    b = [w["id"] for w in client.get("/api/widgets").json()["widgets"]]
-    assert a == b
-
-
-# ------------------------------------------------------------------ lựa chọn
-
-def test_new_user_gets_default_set_and_period(client):
+def test_new_user_gets_defaults_on_last_7_days(client):
     login(client, HOA)
     d = client.get("/api/dashboard").json()
-    assert [w["id"] for w in d["widgets"]] == DEFAULT
-    assert d["period"]["key"] == "last_7_days" and d["period"]["dates_text"] == "1 to 7 Nov"
-    values = {w["kpi"]: w["value"] for w in d["widgets"]}
-    assert values == {"Total Revenue": 15641.04, "Total Sales": 421, "New Customers": 112, "Active Users": 1240}
+    assert d["period"]["key"] == "last_7_days"
+    assert [w["id"] for w in d["widgets"]] == dashboard.DEFAULT_WIDGETS
+    assert d["period"]["start"] == str(TODAY - timedelta(days=7))
 
 
-def test_save_selection_keeps_order_and_adds_new_at_end(client):
+def test_catalogue_groups_and_ticks(client):
     login(client, HOA)
-    client.put("/api/dashboard/layout", json={"widget_ids": list(reversed(DEFAULT))})
-    r = client.put("/api/dashboard/selection", json={"widget_ids": [
-        "total_revenue.summary", "conversion_rate.summary", "total_sales.summary", "total_revenue.chart"]})
-    assert r.status_code == 200
-    assert ids(client) == ["total_sales.summary", "total_revenue.summary",
-                           "conversion_rate.summary", "total_revenue.chart"]
+    c = client.get("/api/widgets").json()
+    assert c["groups"] == ["Sales", "Revenue", "Customers", "App usage"]
+    assert len(c["widgets"]) == 16
+    assert {w["id"] for w in c["widgets"] if w["added"]} == set(dashboard.DEFAULT_WIDGETS)
 
 
-def test_selection_validation(client):
+def test_save_selection_keeps_positions_and_needs_one_widget(client):
     login(client, HOA)
-    dup = client.put("/api/dashboard/selection", json={"widget_ids": ["total_sales.summary"] * 2})
-    assert dup.status_code == 400 and "twice" in dup.json()["detail"]
-    assert client.put("/api/dashboard/selection", json={"widget_ids": ["nope"]}).status_code == 400
+    ids = ["total_sales.summary", "conversion_rate.chart", "total_revenue.summary"]
+    r = client.put("/api/dashboard/selection", json={"widget_ids": ids})
+    assert r.json()["widget_ids"] == ["total_revenue.summary", "total_sales.summary", "conversion_rate.chart"]
     assert client.put("/api/dashboard/selection", json={"widget_ids": []}).status_code == 400
-    assert ids(client) == DEFAULT   # không lưu gì
 
 
-def test_two_users_have_independent_dashboards(client):
+def test_reset_to_default_is_saved_only_with_save(client):
     login(client, HOA)
-    client.put("/api/dashboard/selection", json={"widget_ids": ["conversion_rate.summary"]})
-    client.put("/api/dashboard/period", json={"period_key": "last_30_days"})
-    login(client, PHU)
-    d = client.get("/api/dashboard").json()
-    assert [w["id"] for w in d["widgets"]] == DEFAULT and d["period"]["key"] == "last_7_days"
-    login(client, HOA)
-    d = client.get("/api/dashboard").json()
-    assert [w["id"] for w in d["widgets"]] == ["conversion_rate.summary"]
-    assert d["period"]["dates_text"] == "9 Oct to 7 Nov"
+    client.put("/api/dashboard/selection", json={"widget_ids": ["active_users.chart"]})
+    r = client.put("/api/dashboard/selection", json={"widget_ids": list(reversed(dashboard.DEFAULT_WIDGETS)), "reset": True})
+    assert r.json()["widget_ids"] == dashboard.DEFAULT_WIDGETS          # thứ tự mặc định
 
 
-def test_choices_survive_sign_out_and_restart(client):
+def test_layout_autosave(client):
     login(client, HOA)
-    client.put("/api/dashboard/selection", json={"widget_ids": DEFAULT + ["active_users.chart"]})
-    client.put("/api/dashboard/layout", json={"widget_ids": ["active_users.chart"] + DEFAULT})
+    new = list(reversed(dashboard.DEFAULT_WIDGETS))
+    assert client.put("/api/dashboard/layout", json={"widget_ids": new}).status_code == 200
+    assert [w["id"] for w in client.get("/api/dashboard").json()["widgets"]] == new
+    assert client.put("/api/dashboard/layout", json={"widget_ids": new[:2]}).status_code == 400
+
+
+def test_failed_save_keeps_previous(client, monkeypatch):
+    login(client, HOA)
+    monkeypatch.setitem(dashboard.failure, "save", True)
+    r = client.put("/api/dashboard/selection", json={"widget_ids": ["active_users.chart"]})
+    assert r.status_code == 500 and "previous" in r.json()["detail"]
+    monkeypatch.setitem(dashboard.failure, "save", False)
+    assert [w["id"] for w in client.get("/api/dashboard").json()["widgets"]] == dashboard.DEFAULT_WIDGETS
+
+
+def test_period_and_custom_range_are_saved(client):
+    login(client, HOA)
     client.put("/api/dashboard/period", json={"period_key": "this_month"})
-    client.post("/api/auth/logout")
-    from fastapi.testclient import TestClient
-    from app.main import app
-    with TestClient(app) as other:   # "thiết bị khác", app khởi động lại
-        login(other, HOA)
-        d = other.get("/api/dashboard").json()
-    assert [w["id"] for w in d["widgets"]] == ["active_users.chart"] + DEFAULT
-    assert d["period"]["key"] == "this_month"
+    assert client.get("/api/dashboard").json()["period"]["key"] == "this_month"
+    start, end = TODAY - timedelta(days=20), TODAY - timedelta(days=10)
+    r = client.put("/api/dashboard/period", json={"period_key": "custom", "start": str(start), "end": str(end)})
+    assert r.status_code == 200
+    p = client.get("/api/dashboard").json()["period"]
+    assert (p["key"], p["start"], p["end"], p["days"]) == ("custom", str(start), str(end), 11)
 
 
-def test_reset_selection(client):
+def test_invalid_custom_range_keeps_period(client):
     login(client, HOA)
-    client.put("/api/dashboard/selection", json={"widget_ids": ["conversion_rate.summary"]})
-    client.put("/api/dashboard/period", json={"period_key": "today"})
-    client.post("/api/dashboard/reset")
-    assert ids(client) == DEFAULT
-    assert client.get("/api/dashboard").json()["period"]["key"] == "today"   # kỳ giữ nguyên
+    bad = [(TODAY - timedelta(days=3), TODAY - timedelta(days=5)), (TODAY, TODAY + timedelta(days=1))]
+    for s, e in bad:
+        r = client.put("/api/dashboard/period", json={"period_key": "custom", "start": str(s), "end": str(e)})
+        assert r.status_code == 400 and "Fix the dates" in r.json()["detail"]
+    assert client.get("/api/dashboard").json()["period"]["key"] == "last_7_days"
 
 
-# ------------------------------------------------------------------ bố cục
-
-def test_layout_saves_and_resets(client):
+def test_failed_period_load_keeps_previous(client, monkeypatch):
     login(client, HOA)
-    new_order = ["active_users.summary", "total_sales.summary", "new_customers.summary", "total_revenue.summary"]
-    assert client.put("/api/dashboard/layout", json={"widget_ids": new_order}).status_code == 200
-    assert ids(client) == new_order
-    client.post("/api/dashboard/layout/reset")
-    assert ids(client) == ["total_sales.summary", "total_revenue.summary",
-                           "new_customers.summary", "active_users.summary"]   # thứ tự danh mục
+    monkeypatch.setitem(dashboard.failure, "load", True)
+    assert client.put("/api/dashboard/period", json={"period_key": "today"}).status_code == 500
+    monkeypatch.setitem(dashboard.failure, "load", False)
+    assert client.get("/api/dashboard").json()["period"]["key"] == "last_7_days"
 
 
-def test_layout_must_match_selection(client):
+def test_widget_without_data_shows_message(client):
     login(client, HOA)
-    r = client.put("/api/dashboard/layout", json={"widget_ids": DEFAULT[:3]})
-    assert r.status_code == 400
-    r = client.put("/api/dashboard/layout", json={"widget_ids": DEFAULT[:3] + ["conversion_rate.summary"]})
-    assert r.status_code == 400
-
-
-def test_removing_widget_moves_others_up(client):
-    login(client, HOA)
-    client.put("/api/dashboard/selection", json={"widget_ids": [DEFAULT[0], DEFAULT[2], DEFAULT[3]]})
-    assert ids(client) == [DEFAULT[0], DEFAULT[2], DEFAULT[3]]
-
-
-def test_widget_removed_from_catalogue_is_skipped(client):
-    login(client, HOA)
-    with db.get_conn() as conn:
-        conn.execute("INSERT INTO dashboard_prefs VALUES (?,?,?)",
-                     (HOA, json.dumps(["old.widget", "total_sales.summary"]), "last_7_days"))
-    d = client.get("/api/dashboard").json()
-    assert [w["id"] for w in d["widgets"]] == ["total_sales.summary"]
-    assert "no longer available" in d["skipped"][0]
-
-
-# ------------------------------------------------------------------ kỳ và widget
-
-def test_period_validation(client):
-    login(client, HOA)
-    assert client.put("/api/dashboard/period", json={"period_key": "yesterday"}).status_code == 400
-
-
-def test_no_data_widget_shows_message(client):
-    login(client, HOA)
-    client.put("/api/dashboard/period", json={"period_key": "today"})
-    w = client.get("/api/dashboard").json()["widgets"][0]
-    assert w["value"] is None and w["status"] == "no_data" and "8 Nov" in w["message"]
-
-
-def test_chart_widget_points(client):
-    login(client, HOA)
-    client.put("/api/dashboard/selection", json={"widget_ids": ["total_revenue.chart"]})
-    w = client.get("/api/dashboard").json()["widgets"][0]
-    assert w["granularity"] == "day" and len(w["points"]) == 7
-    assert w["points"][2]["label"] == "3 Nov" and w["points"][2]["value"] == 662.5
-    assert round(sum(p["value"] for p in w["points"]), 2) == 15641.04
-    client.put("/api/dashboard/period", json={"period_key": "today"})
-    w = client.get("/api/dashboard").json()["widgets"][0]
-    assert w["granularity"] == "hour" and len(w["points"]) == 24 and w["status"] == "no_data"
+    s, e = "2026-01-01", "2026-01-31"
+    client.put("/api/dashboard/period", json={"period_key": "custom", "start": s, "end": e})
+    w = next(w for w in client.get("/api/dashboard").json()["widgets"] if w["kpi"] == "Total Revenue")
+    assert w["status"] == "no_data" and "1 to 31 Jan" in w["message"]
 
 
 # ------------------------------------------------------------------ snapshot
 
-def share(item_id: int, target_type: str, target_id: str):
-    with db.get_conn() as conn:
-        conn.execute("INSERT INTO shares (item_type, item_id, target_type, target_id, created_at)"
-                     " VALUES ('snapshot', ?, ?, ?, '2026-11-08 09:00:00')", (item_id, target_type, target_id))
-
-
-def test_capture_snapshot_does_not_change_after_refresh(client):
+def test_capture_snapshot(client):
     login(client, HOA)
-    snap = client.post("/api/snapshots", json={}).json()
-    assert snap["name"] == "Dashboard, Last 7 days"
-    login(client, ADMIN)
-    with open(DATA / "upload_08_new_and_changed_orders.csv", "rb") as f:
-        client.post("/api/uploads", files={"file": ("upload_08.csv", f, "text/csv")})
+    s = client.post("/api/snapshots").json()
+    assert s["name"].startswith("Snapshot ") and s["captured_at"]
+    v = client.get(f"/api/snapshots/{s['id']}").json()
+    assert [w["id"] for w in v["data"]["widgets"]] == dashboard.DEFAULT_WIDGETS
+    assert v["data"]["period"]["dates_text"]
+    assert client.get("/api/snapshots").json()["mine"][0]["id"] == s["id"]
+    login(client, DM)
+    log = client.get("/api/action-log").json()[0]
+    assert log["action"] == "dashboard_capture" and log["member_name"] == "Hoa Nguyen"
+
+
+def test_failed_capture_saves_nothing(client, monkeypatch):
     login(client, HOA)
-    live = {w["kpi"]: w["value"] for w in client.get("/api/dashboard").json()["widgets"]}
-    assert live["Total Sales"] == 430
-    view = client.get(f"/api/snapshots/{snap['id']}").json()
-    frozen = {w["kpi"]: w["value"] for w in view["data"]["widgets"]}
-    assert frozen["Total Sales"] == 421 and frozen["Total Revenue"] == 15641.04
-    assert view["data"]["period"]["dates_text"] == "1 to 7 Nov" and view["captured_at"]
+    monkeypatch.setitem(dashboard.failure, "capture", True)
+    assert client.post("/api/snapshots").status_code == 500
+    assert client.get("/api/snapshots").json()["mine"] == []
 
 
-def test_snapshot_lists_and_access(client):
-    login(client, PHU)
-    own = client.post("/api/snapshots", json={"name": "Sales check"}).json()
-    lst = client.get("/api/snapshots").json()
-    assert [s["name"] for s in lst["mine"]] == ["Sales check"] and lst["shared_with_me"] == []
-    assert lst["mine"][0]["period"]["dates_text"] == "1 to 7 Nov"
+def test_share_snapshot_with_own_groups_only(client):
+    login(client, HOA)        # Hoa: Sales Team (G01) và Marketing (G02)
+    s = client.post("/api/snapshots").json()
+    assert client.post(f"/api/snapshots/{s['id']}/shares", json={"group_ids": ["G03"]}).status_code == 403
+    r = client.post(f"/api/snapshots/{s['id']}/shares", json={"group_ids": ["G01"]})
+    assert [x["group_name"] for x in r.json()] == ["Sales Team"]
+    login(client, PHU)        # thành viên Sales Team
+    shared = client.get("/api/snapshots").json()["shared_with_me"]
+    assert [x["id"] for x in shared] == [s["id"]]
+    v = client.get(f"/api/snapshots/{s['id']}").json()
+    assert v["is_owner"] is False and "shares" not in v
+    assert client.delete(f"/api/snapshots/{s['id']}").status_code == 403           # không xóa
+    assert client.post(f"/api/snapshots/{s['id']}/shares", json={"group_ids": ["G01"]}).status_code == 403   # không chia sẻ lại
+    login(client, YUKI)       # Marketing: không thấy
+    assert client.get(f"/api/snapshots/{s['id']}").status_code == 403
 
+
+def test_no_group_means_sharing_unavailable(client):
+    login(client, BAO)
+    s = client.post("/api/snapshots").json()
+    v = client.get(f"/api/snapshots/{s['id']}").json()
+    assert v["my_groups"] == []
+    r = client.post(f"/api/snapshots/{s['id']}/shares", json={"group_ids": ["G01"]})
+    assert r.status_code == 400 and "unavailable" in r.json()["detail"]
+
+
+def test_stop_sharing_and_delete_remove_access(client):
     login(client, HOA)
-    r = client.get(f"/api/snapshots/{own['id']}")
-    assert r.status_code == 403 and r.json()["detail"] == auth.NO_ACCESS
-    assert client.get("/api/snapshots/9999").status_code == 403
-
-    share(own["id"], "user", HOA)      # cá nhân
-    share(own["id"], "group", "G01")   # Sales Team: Len, Phu, Mai
-    assert [s["name"] for s in client.get("/api/snapshots").json()["shared_with_me"]] == ["Sales check"]
-    assert client.get(f"/api/snapshots/{own['id']}").json()["can_delete"] is False
-    assert client.delete(f"/api/snapshots/{own['id']}").status_code == 403   # người nhận không xóa được
-
+    s = client.post("/api/snapshots").json()
+    client.post(f"/api/snapshots/{s['id']}/shares", json={"group_ids": ["G01", "G02"]})
+    client.delete(f"/api/snapshots/{s['id']}/shares/G02")
     login(client, MAI)
-    assert client.get(f"/api/snapshots/{own['id']}").status_code == 200
-    login(client, YUKI)
-    assert client.get(f"/api/snapshots/{own['id']}").status_code == 403
-
-
-def test_leaving_group_loses_snapshot_access(client):
-    login(client, PHU)
-    own = client.post("/api/snapshots", json={}).json()
-    share(own["id"], "group", "G01")
-    with db.get_conn() as conn:
-        conn.execute("DELETE FROM group_members WHERE group_id = 'G01' AND user_id = ?", (MAI,))
-    login(client, MAI)
-    assert client.get(f"/api/snapshots/{own['id']}").status_code == 403
-    assert client.get("/api/snapshots").json()["shared_with_me"] == []
-
-
-def test_owner_deletes_snapshot_and_shares(client):
-    login(client, PHU)
-    own = client.post("/api/snapshots", json={}).json()
-    share(own["id"], "user", HOA)
-    assert client.delete(f"/api/snapshots/{own['id']}").status_code == 200
-    with db.get_conn() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM shares WHERE item_type = 'snapshot'").fetchone()[0] == 0
+    assert client.get(f"/api/snapshots/{s['id']}").status_code == 403
+    login(client, LEN)
+    assert client.get(f"/api/snapshots/{s['id']}").status_code == 200
     login(client, HOA)
-    assert client.get(f"/api/snapshots/{own['id']}").status_code == 403
+    client.delete(f"/api/snapshots/{s['id']}")
+    login(client, LEN)
+    assert client.get(f"/api/snapshots/{s['id']}").status_code == 403
     assert client.get("/api/snapshots").json()["shared_with_me"] == []

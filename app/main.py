@@ -9,8 +9,8 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db, scheduler
-from .routers import (admin, alerts, analytics, dashboard, dev, groups, kpis, notes, reports, session, shares,
-                      snapshots, uploads)
+from .routers import (alerts, analytics, dashboard, datamanager, dev, groups, kpis, notes, reports, session,
+                      snapshots)
 
 
 @asynccontextmanager
@@ -23,13 +23,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="BizBoard prototype", lifespan=lifespan)
-app.include_router(session.router)
-app.include_router(kpis.router)
-app.include_router(uploads.router)
-app.include_router(dashboard.router)
-app.include_router(snapshots.router)
-app.include_router(analytics.router)
-for r in (reports, shares, alerts, dev, groups, notes, admin):
+for r in (session, kpis, dashboard, snapshots, analytics, reports, notes, alerts, groups, datamanager, dev):
     app.include_router(r.router)
 
 

@@ -1,7 +1,7 @@
-"""Tác vụ nền: refresh dữ liệu mỗi 5 phút, hoặc ngay sau upload hợp lệ.
+"""Tác vụ nền (NFR-01): refresh dữ liệu mỗi 5 phút, hoặc ngay khi một file được duyệt hay bị gỡ.
 
-Các bước sau gắn thêm việc chạy sau mỗi lần refresh (kiểm tra rule cảnh báo,
-gửi email giả, chạy báo cáo đến lịch) qua AFTER_REFRESH.
+Sau mỗi lần refresh: kiểm tra rule cảnh báo, xóa bản sao quá 30 ngày (AFTER_REFRESH).
+Job riêng: gửi email giả mỗi 10 giây, chạy báo cáo định kỳ đến hạn mỗi 30 giây.
 """
 import logging
 from datetime import datetime
@@ -21,7 +21,7 @@ _scheduler: Optional[BackgroundScheduler] = None
 
 def refresh(reason: str = "scheduled") -> str:
     """Ghi nhận một lần refresh và chạy các việc phụ thuộc. Trả thời điểm refresh."""
-    at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    at = config.now().strftime("%Y-%m-%d %H:%M:%S")
     with db.get_conn() as conn:
         conn.execute("INSERT INTO refresh_log (refreshed_at, reason) VALUES (?, ?)", (at, reason))
         for hook in AFTER_REFRESH:
@@ -52,7 +52,12 @@ def _check_alerts(conn) -> None:
     alerts.check_rules(conn)
 
 
-AFTER_REFRESH.append(_check_alerts)
+def _purge_copies(conn) -> None:
+    from . import actionlog
+    actionlog.purge_expired(conn)
+
+
+AFTER_REFRESH.extend([_check_alerts, _purge_copies])
 
 
 def start() -> None:

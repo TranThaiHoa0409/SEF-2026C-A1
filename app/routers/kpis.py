@@ -4,7 +4,8 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import auth, db, kpi, scheduler
+from .. import db, kpi, scheduler
+from .deps import business_user
 
 router = APIRouter(prefix="/api", tags=["kpis"])
 
@@ -23,7 +24,7 @@ def period_from_query(period: Optional[str], start: Optional[date], end: Optiona
 
 @router.get("/kpis")
 def get_kpis(period: Optional[str] = None, start: Optional[date] = None, end: Optional[date] = None,
-             filter: Optional[str] = None, user: dict = Depends(auth.current_user)):
+             filter: Optional[str] = None, user: dict = Depends(business_user)):
     p = period_from_query(period, start, end)
     try:
         flt = kpi.parse_filter(filter)

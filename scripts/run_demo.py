@@ -1,7 +1,11 @@
-"""Tạo một DB demo có sẵn tình huống (để chụp ảnh SRS) rồi chạy app trên cổng 8001.
+"""Tạo một DB demo có sẵn tình huống (để chụp ảnh) rồi chạy app trên cổng 8001.
 
 Chạy: .venv/Scripts/python scripts/run_demo.py
 DB demo (demo.db) và PDF (demo_reports/) tách khỏi bizboard.db, mỗi lần chạy tạo lại từ đầu.
+
+Có sẵn: dashboard của Hoa nhiều widget, snapshot và báo cáo chia sẻ cho nhóm, ghi chú, lịch tuần,
+cảnh báo R01, một file bị từ chối, một file được duyệt rồi bị gỡ (có thông báo cho mọi người),
+thay đổi thành viên nhóm trong Membership Activity Log.
 """
 import os
 import shutil
@@ -21,58 +25,60 @@ def seed() -> None:
 
     from fastapi.testclient import TestClient
 
-    from app import db, notify
+    from app import db, notify, reports, scheduler
     from app.main import app
 
+    uploads = ROOT / "data" / "uploads"
+
     def as_user(c, user_id):
-        c.post("/api/auth/login", json={"user_id": user_id})
+        c.cookies.clear()
+        ok(c.post("/api/auth/sample-login", json={"user_id": user_id}))
 
     def ok(r):
         assert r.status_code == 200, r.text
         return r.json()
 
+    def send(c, name):
+        return ok(c.post("/api/files", files={"file": (name, (uploads / name).read_bytes(), "text/csv")}))
+
     with TestClient(app) as c:
-        # Cảnh báo trước tiên: phát lại 1 đến 7 Nov như mỗi ngày có một lần refresh
-        as_user(c, "U01")
-        ok(c.post("/api/dev/replay-alerts", json={"start": "2026-11-01", "end": "2026-11-07"}))
+        scheduler.refresh("demo start")          # cảnh báo R01 của Hoa
 
-        # Admin: hai lần upload để có lịch sử (refresh sau upload không tạo alert trùng: 7 Nov đang vượt ngưỡng)
-        for name in ("upload_02_missing_column_order_value.csv", "upload_03_bad_dates.csv"):
-            with open(ROOT / "data" / name, "rb") as f:
-                c.post("/api/uploads", files={"file": (name, f, "text/csv")})
-
-        # Hoa: dashboard có số và biểu đồ, một snapshot
+        # Data Manager: một file bị từ chối, một file duyệt rồi gỡ, một file duyệt và giữ
         as_user(c, "U02")
-        ok(c.put("/api/dashboard/selection", json={"widget_ids": [
-            "total_revenue.summary", "total_sales.summary", "average_order_value.summary",
-            "new_customers.summary", "active_users.summary", "conversion_rate.summary",
-            "total_revenue.chart", "active_users.chart"]}))
-        ok(c.post("/api/snapshots", json={"name": "Weekly check, 1 to 7 Nov"}))
-        grp = ok(c.post("/api/groups", json={"name": "Regional managers"}))   # cho activity log
-        ok(c.post(f"/api/groups/{grp['group_id']}/members", json={"user_id": "U05"}))
+        send(c, "orders_bad_values.csv")
+        f = send(c, "customers_late_signups.csv")
+        ok(c.post(f"/api/files/{f['id']}/approve"))
+        f = send(c, "orders_corrections_and_late_orders.csv")
+        ok(c.post(f"/api/files/{f['id']}/approve"))
+        ok(c.post(f"/api/files/{f['id']}/remove"))
 
-        # Phu: báo cáo chia sẻ cho Sales Team và riêng cho Hoa, snapshot chia sẻ cho Sales Team, lịch tuần
-        as_user(c, "U04")
-        rep = ok(c.post("/api/reports", json={"kpis": ["Total Sales", "Average Order Value", "Total Revenue",
-                                                       "Revenue Growth"], "period_key": "last_7_days",
-                                              "name": "Weekly sales review"}))
-        for target_type, target_id in (("group", "G01"), ("user", "U02")):
-            ok(c.post("/api/shares", json={"item_type": "report", "item_id": rep["id"],
-                                           "target_type": target_type, "target_id": target_id}))
-        snap = ok(c.post("/api/snapshots", json={"name": "Sales dashboard"}))
-        ok(c.post("/api/shares", json={"item_type": "snapshot", "item_id": snap["id"],
-                                       "target_type": "group", "target_id": "G01"}))
-        ok(c.post("/api/schedules", json={"kpis": ["Total Revenue", "Total Sales"], "period_key": "last_7_days",
-                                          "frequency": "weekly", "first_run": "2026-11-16T08:00",
-                                          "name": "Monday sales summary"}))
-        ok(c.post(f"/api/reports/{rep['id']}/notes", json={"body": "Sales fell after the payment gateway issue."}))
+        # User Administrator: thay đổi thành viên để có Membership Activity Log
+        as_user(c, "U01")
+        ok(c.post("/api/groups/G03/members", json={"user_id": "U08"}))
+        ok(c.delete("/api/groups/G03/members/U08"))
+        ok(c.post("/api/groups/G01/members", json={"user_id": "U06"}))
 
-        # Len, Mai viết ghi chú (nhận qua nhóm)
+        # Hoa: dashboard nhiều widget, snapshot chia sẻ cho Sales Team, báo cáo chia sẻ cho Marketing
         as_user(c, "U03")
-        ok(c.post(f"/api/reports/{rep['id']}/notes",
-                  json={"body": "Revenue dropped below $1,000 on 3, 4 and 7 Nov. Gateway incident?"}))
+        ok(c.put("/api/dashboard/selection", json={"widget_ids": [
+            "total_revenue.summary", "total_sales.summary", "average_order_value.summary", "new_customers.summary",
+            "active_users.summary", "conversion_rate.summary", "total_revenue.chart", "active_users.chart"]}))
+        snap = ok(c.post("/api/snapshots"))
+        ok(c.post(f"/api/snapshots/{snap['id']}/shares", json={"group_ids": ["G01"]}))
+        rep = ok(c.post("/api/reports", json={"kpis": ["Total Sales", "Average Order Value", "Total Revenue",
+                                                       "Revenue Growth", "Conversion Rate"], "period_key": "last_7_days"}))
+        ok(c.post(f"/api/reports/{rep['id']}/shares", json={"group_ids": ["G02"]}))
+        ok(c.post(f"/api/reports/{rep['id']}/notes", json={"body": "Black Friday (27 Nov) doubled our daily revenue."}))
+        s = ok(c.post("/api/schedules", json={"kpis": ["Total Revenue", "Total Sales"], "period_key": "last_7_days",
+                                              "frequency": "weekly"}))
+        reports.run_due_schedules(force_ids=[s["id"]])
+
+        # Yuki và Mai (Marketing) viết ghi chú
         as_user(c, "U06")
-        ok(c.post(f"/api/reports/{rep['id']}/notes", json={"body": "Marketplace orders look normal."}))
+        ok(c.post(f"/api/reports/{rep['id']}/notes", json={"body": "The 20 Nov drop matches the payment gateway incident."}))
+        as_user(c, "U07")
+        ok(c.post(f"/api/reports/{rep['id']}/notes", json={"body": "Conversion stayed near 30% all week."}))
 
         with db.get_conn() as conn:   # gửi email giả đang chờ
             notify.process_mailbox(conn)

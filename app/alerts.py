@@ -1,6 +1,6 @@
 """Rule cảnh báo theo ngưỡng và kiểm tra sau mỗi lần refresh.
 
-Mỗi rule xét giá trị KPI của một ngày (mặc định ngày đầy đủ gần nhất, 7 Nov).
+Mỗi rule xét giá trị KPI của ngày đầy đủ gần nhất (hôm qua) sau mỗi lần refresh.
 Alert chỉ tạo khi KPI vừa cắt ngưỡng; còn đang vượt thì không tạo thêm (is_triggered).
 """
 import sqlite3
@@ -10,6 +10,8 @@ from typing import Optional
 from . import config, kpi, notify
 
 CONDITIONS = ("above", "below")
+# Mô phỏng lỗi lưu rule (công cụ demo).
+failure = {"save": False}
 
 
 def fmt_value(value: float, unit: str) -> str:
@@ -21,7 +23,7 @@ def fmt_value(value: float, unit: str) -> str:
 
 
 def alert_day() -> date:
-    return config.TODAY - timedelta(days=config.ALERT_DAY_OFFSET)
+    return config.today() - timedelta(days=config.ALERT_DAY_OFFSET)
 
 
 # ------------------------------------------------------------------ rule
@@ -55,8 +57,7 @@ def get_rule(conn: sqlite3.Connection, rule_id: str) -> Optional[dict]:
 def _rule_dict(r) -> dict:
     unit = kpi.KPI_BY_NAME[r["kpi"]].unit
     return {"id": r["id"], "user_id": r["user_id"], "kpi": r["kpi"], "condition": r["condition"],
-            "threshold": r["threshold"], "unit": unit, "is_active": bool(r["is_active"]),
-            "is_triggered": bool(r["is_triggered"]),
+            "threshold": r["threshold"], "unit": unit, "is_triggered": bool(r["is_triggered"]),
             "text": f"{r['kpi']} goes {r['condition']} {fmt_value(r['threshold'], unit)}"}
 
 
@@ -64,25 +65,15 @@ def create_rule(conn: sqlite3.Connection, user_id: str, kpi_name: str, condition
     value = _validate(kpi_name, condition, threshold)
     n = conn.execute("SELECT COALESCE(MAX(CAST(SUBSTR(id, 2) AS INTEGER)), 0) FROM alert_rules").fetchone()[0]
     rule_id = f"R{n + 1:02d}"
-    conn.execute("INSERT INTO alert_rules (id, user_id, kpi, condition, threshold, is_active, is_triggered)"
-                 " VALUES (?,?,?,?,?,1,0)", (rule_id, user_id, kpi_name, condition, value))
-    return get_rule(conn, rule_id)
-
-
-def update_rule(conn: sqlite3.Connection, rule_id: str, kpi_name: str, condition: str, threshold,
-                is_active: bool) -> dict:
-    value = _validate(kpi_name, condition, threshold)
-    old = get_rule(conn, rule_id)
-    changed = (old["kpi"], old["condition"], old["threshold"]) != (kpi_name, condition, value)
-    # Sửa rule hoặc tắt rule: coi như rule mới, quên trạng thái đang vượt ngưỡng.
-    reset = changed or not is_active
-    conn.execute("UPDATE alert_rules SET kpi = ?, condition = ?, threshold = ?, is_active = ?,"
-                 " is_triggered = CASE WHEN ? THEN 0 ELSE is_triggered END WHERE id = ?",
-                 (kpi_name, condition, value, int(is_active), int(reset), rule_id))
+    if failure["save"]:
+        raise RuntimeError("The rule could not be saved (simulated failure). No rule was saved.")
+    conn.execute("INSERT INTO alert_rules (id, user_id, kpi, condition, threshold, is_triggered)"
+                 " VALUES (?,?,?,?,?,0)", (rule_id, user_id, kpi_name, condition, value))
     return get_rule(conn, rule_id)
 
 
 def delete_rule(conn: sqlite3.Connection, rule_id: str) -> None:
+    """Rule bị xóa không được kiểm tra nữa; cảnh báo đã tạo vẫn giữ trong danh sách thông báo."""
     conn.execute("DELETE FROM alert_rules WHERE id = ?", (rule_id,))
 
 
@@ -94,7 +85,8 @@ def check_rules(conn: sqlite3.Connection, day: Optional[date] = None) -> list[in
     period = kpi.Period(day, day)
     created = []
     values: dict[str, kpi.KpiResult] = {}
-    for r in conn.execute("SELECT * FROM alert_rules WHERE is_active = 1 ORDER BY id").fetchall():
+    for r in conn.execute("SELECT a.* FROM alert_rules a JOIN users u ON u.id = a.user_id"
+                          " WHERE u.status = 'Active' ORDER BY a.id").fetchall():
         res = values.get(r["kpi"]) or kpi.compute(conn, r["kpi"], period)
         values[r["kpi"]] = res
         if res.value is None:   # không có dữ liệu: bỏ qua rule, không tạo alert
@@ -105,10 +97,8 @@ def check_rules(conn: sqlite3.Connection, day: Optional[date] = None) -> list[in
             title = f"{r['kpi']} went {r['condition']} {fmt_value(r['threshold'], unit)}"
             body = (f"{r['kpi']} was {fmt_value(res.value, unit)} on {kpi.format_range(day, day)}, "
                     f"{r['condition']} your threshold of {fmt_value(r['threshold'], unit)} (rule {r['id']}).")
-            created.append(notify.notify(
-                conn, r["user_id"], "alert", title, body, email_type="alert", link="#/alerts",
-                rule_id=r["id"], kpi=r["kpi"], condition=r["condition"], threshold=r["threshold"],
-                value=res.value, data_date=day.isoformat()))
+            created.append(notify.notify(conn, r["user_id"], "alert", title, body, link="#/alerts",
+                                         rule_id=r["id"]))
             conn.execute("UPDATE alert_rules SET is_triggered = 1 WHERE id = ?", (r["id"],))
         elif not crossed and r["is_triggered"]:
             conn.execute("UPDATE alert_rules SET is_triggered = 0 WHERE id = ?", (r["id"],))

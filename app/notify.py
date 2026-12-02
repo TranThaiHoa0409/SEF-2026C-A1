@@ -1,7 +1,7 @@
 """Thông báo trong app và email giả (bảng mailbox).
 
 - Thông báo trong app luôn được lưu, không tắt được.
-- Email chỉ gửi khi người nhận có email và công tắc tương ứng đang bật.
+- Email cảnh báo chỉ gửi khi người nhận bật Email alerts; email chia sẻ và báo cáo định kỳ luôn gửi.
 - Lần gửi đầu trong vòng 1 phút; lỗi thì thử lại 3 lần, cách nhau 1 phút, dừng khi thành công.
 - Thử hết mà vẫn lỗi: ghi log và đánh dấu "email not delivered".
 """
@@ -17,31 +17,27 @@ log = logging.getLogger("bizboard.mail")
 FMT = "%Y-%m-%d %H:%M:%S"
 NOT_DELIVERED = "email not delivered"
 
-# Mô phỏng máy chủ mail lỗi (Admin bật/tắt khi demo).
+# Mô phỏng Email Service lỗi (công cụ demo).
 mail_server = {"failing": False}
 
 
 def now() -> datetime:
-    return datetime.now()
+    return config.now()
 
 
 # ------------------------------------------------------------------ cài đặt
 
 def get_settings(conn: sqlite3.Connection, user_id: str) -> dict:
-    row = conn.execute("SELECT email_on_alert, email_on_share FROM notification_settings WHERE user_id = ?",
-                       (user_id,)).fetchone()
+    row = conn.execute("SELECT email_alerts FROM notification_settings WHERE user_id = ?", (user_id,)).fetchone()
     email = conn.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()["email"]
-    return {"email_on_alert": bool(row["email_on_alert"]) if row else True,
-            "email_on_share": bool(row["email_on_share"]) if row else True,
-            "email": email, "has_email": bool(email)}
+    return {"email_alerts": bool(row["email_alerts"]) if row else True, "email": email}
 
 
-def save_settings(conn: sqlite3.Connection, user_id: str, email_on_alert: bool, email_on_share: bool) -> dict:
+def save_settings(conn: sqlite3.Connection, user_id: str, email_alerts: bool) -> dict:
     conn.execute(
-        "INSERT INTO notification_settings (user_id, email_on_alert, email_on_share) VALUES (?,?,?)"
-        " ON CONFLICT(user_id) DO UPDATE SET email_on_alert = excluded.email_on_alert,"
-        " email_on_share = excluded.email_on_share",
-        (user_id, int(email_on_alert), int(email_on_share)),
+        "INSERT INTO notification_settings (user_id, email_alerts) VALUES (?,?)"
+        " ON CONFLICT(user_id) DO UPDATE SET email_alerts = excluded.email_alerts",
+        (user_id, int(email_alerts)),
     )
     return get_settings(conn, user_id)
 
@@ -49,26 +45,26 @@ def save_settings(conn: sqlite3.Connection, user_id: str, email_on_alert: bool, 
 # ------------------------------------------------------------------ tạo thông báo
 
 def notify(conn: sqlite3.Connection, user_id: str, kind: str, title: str, body: str,
-           email_type: Optional[str] = None, link: Optional[str] = None, **alert_fields) -> int:
-    """Lưu thông báo trong app; email_type ('alert' | 'share') nếu cần gửi email."""
+           email: bool = False, link: Optional[str] = None, rule_id: Optional[str] = None) -> int:
+    """Lưu thông báo trong app (luôn có). email=True: gửi thêm email qua Email Service giả.
+
+    Cảnh báo (kind alert) chỉ gửi email khi người nhận bật Email alerts trong hồ sơ; tắt thì không gửi,
+    không thử lại, thông báo trong app vẫn có.
+    """
     created = now().strftime(FMT)
     email_status = None
     to_email = None
-    if email_type:
+    if email or kind == "alert":
         s = get_settings(conn, user_id)
-        if not s["has_email"]:
-            email_status = "in-app only (no email address)"
-        elif not s[f"email_on_{email_type}"]:
-            email_status = "in-app only (email turned off)"
+        if kind == "alert" and not s["email_alerts"]:
+            email_status = "in-app only (email alerts turned off)"
         else:
             email_status = "pending"
             to_email = s["email"]
     cur = conn.execute(
-        "INSERT INTO notifications (user_id, kind, title, body, rule_id, kpi, condition, threshold, value,"
-        " data_date, link, created_at, email_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (user_id, kind, title, body, alert_fields.get("rule_id"), alert_fields.get("kpi"),
-         alert_fields.get("condition"), alert_fields.get("threshold"), alert_fields.get("value"),
-         alert_fields.get("data_date"), link, created, email_status),
+        "INSERT INTO notifications (user_id, kind, title, body, rule_id, link, created_at, email_status)"
+        " VALUES (?,?,?,?,?,?,?,?)",
+        (user_id, kind, title, body, rule_id, link, created, email_status),
     )
     nid = cur.lastrowid
     if to_email:
@@ -118,8 +114,8 @@ def process_mailbox(conn: sqlite3.Connection, at: Optional[datetime] = None) -> 
                              (attempt, json.dumps(attempts), row["id"]))
                 conn.execute("UPDATE notifications SET email_status = ? WHERE id = ?",
                              (NOT_DELIVERED, row["notification_id"]))
-                conn.execute("INSERT INTO activity_log (actor_id, action, target, created_at) VALUES (?,?,?,?)",
-                             ("system", "email_failed", f"mailbox {row['id']} to {row['to_email']}", at.strftime(FMT)))
+                conn.execute("INSERT INTO system_log (created_at, event, detail) VALUES (?,?,?)",
+                             (at.strftime(FMT), "email_failed", f"mailbox {row['id']} to {row['to_email']}"))
                 log.warning("Email %s to %s not delivered after %s attempts", row["id"], row["to_email"], attempt)
             else:
                 nxt = at + timedelta(seconds=config.MAIL_RETRY_SECONDS)

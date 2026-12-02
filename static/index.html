@@ -11,41 +11,49 @@
 <body>
   <header>
     <h1>BizBoard</h1>
-    <nav id="nav" hidden>
-      <a href="#/dashboard">Dashboard</a>
-      <a href="#/analytics">Analytics</a>
-      <a href="#/reports">Reports</a>
-      <a href="#/alerts">Alerts <span class="count" id="unread" hidden></span></a>
-      <a href="#/snapshots">Snapshots</a>
-      <a href="#/groups">Groups</a>
-      <a href="#/profile">Profile</a>
-      <a href="#/upload" id="nav-upload" hidden>Admin</a>
-    </nav>
+    <nav id="nav" hidden></nav>
     <div id="who"></div>
   </header>
 
   <main>
     <!-- Đăng nhập -->
     <section id="view-signin" class="view" hidden>
-      <h2>Sign in with a sample account</h2>
-      <div class="accounts" id="accounts"></div>
-      <p class="error" id="signin-error"></p>
+      <form id="signin-form" class="stack narrow">
+        <h2>Sign in</h2>
+        <label>Email <input type="email" id="signin-email" autocomplete="username" required></label>
+        <label>Password <input type="password" id="signin-password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <p class="error" id="signin-error"></p>
+      </form>
+      <details class="stack narrow sample">
+        <summary>Prototype only: sign in with a sample account</summary>
+        <p class="muted">Every sample account uses the password <code>BizBoard@2026</code>. Or tap an account below.</p>
+        <div class="accounts" id="accounts"></div>
+      </details>
     </section>
 
-    <!-- Dashboard -->
+    <!-- Dashboard (Business User) -->
     <section id="view-dashboard" class="view" hidden>
-      <div class="periods" id="periods" role="group" aria-label="Time period"></div>
+      <div class="period-bar">
+        <label>Time period
+          <select id="period-select" aria-label="Time period">
+            <option value="today">Today</option>
+            <option value="last_7_days">Last 7 days</option>
+            <option value="last_30_days">Last 30 days</option>
+            <option value="this_month">This month</option>
+            <option value="custom">Custom range…</option>
+          </select>
+        </label>
+      </div>
       <h2 id="period-title"></h2>
       <p class="muted" id="refresh"></p>
       <div class="toolbar">
         <button id="open-catalogue">Widgets</button>
-        <button id="capture" class="secondary">Capture snapshot</button>
-        <button id="reset-layout" class="secondary">Reset layout</button>
+        <button id="capture" class="secondary">Capture dashboard</button>
       </div>
-      <p class="muted hint">Drag a widget to move it. On a phone, press and hold first.</p>
-      <div id="skipped"></div>
+      <p class="muted hint">Drag a widget to move it; the layout saves by itself. On a phone, press and hold first.</p>
+      <p class="error" id="dash-error"></p>
       <div class="grid" id="widgets"></div>
-      <p class="toast" id="toast" hidden></p>
     </section>
 
     <!-- Analytics -->
@@ -54,27 +62,30 @@
         <button id="tab-trend" aria-pressed="true">Trend</button>
         <button id="tab-compare" aria-pressed="false">Compare periods</button>
       </div>
-
+      <label>KPI <select id="an-kpi"></select></label>
       <div class="filterbar">
-        <label>Filter
+        <label>Filter category
           <select id="filter-column" aria-label="Filter category"><option value="">No filter</option></select>
         </label>
         <label id="filter-value-wrap" hidden>Value
           <select id="filter-value" aria-label="Filter value"></select>
         </label>
       </div>
+      <p class="muted" id="filter-none" hidden>There are no filter categories in the approved data. You can still use the view without a filter.</p>
       <p class="chip" id="filter-chip" hidden><span id="filter-chip-text"></span>
         <button id="filter-clear" class="secondary">Clear filter</button></p>
 
       <div id="panel-trend">
-        <label>KPI <select id="trend-kpi"></select></label>
         <div class="periods" id="trend-periods" role="group" aria-label="Trend period"></div>
         <h2 id="trend-title"></h2>
         <p class="muted" id="trend-sub"></p>
-        <div id="trend-nodata" class="nodata-box" hidden>
-          <p id="trend-nodata-text"></p>
-          <button id="nodata-period" class="secondary">Change period</button>
-          <button id="nodata-clear" class="secondary">Clear filter</button>
+        <div id="trend-state" class="nodata-box" hidden>
+          <p id="trend-state-text"></p>
+          <div class="toolbar">
+            <button id="trend-change" class="secondary">Change period</button>
+            <button id="trend-clear" class="secondary">Clear filter</button>
+            <button id="trend-retry">Retry</button>
+          </div>
         </div>
         <div class="card chart-box" id="trend-chart-box"><canvas id="trend-chart" role="img" aria-label="Trend chart"></canvas></div>
         <p class="muted hint" id="trend-hint">Tap a point to see the records behind it.</p>
@@ -82,226 +93,300 @@
 
       <div id="panel-compare" hidden>
         <form id="compare-form" class="compare-form">
-          <label>Length
-            <select id="cmp-length"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select>
+          <label>Duration
+            <select id="cmp-length"><option value="7" selected>7 days</option><option value="30">30 days</option></select>
           </label>
-          <label>Period A starts <input type="date" id="cmp-a" value="2026-11-01" required></label>
-          <span class="muted" id="cmp-a-end"></span>
-          <label>Period B starts <input type="date" id="cmp-b" value="2026-09-15" required></label>
-          <span class="muted" id="cmp-b-end"></span>
+          <label>Period A starts <input type="date" id="cmp-a" required></label>
+          <label>Period B starts <input type="date" id="cmp-b" required></label>
+          <p class="muted" id="cmp-a-end"></p>
+          <p class="muted" id="cmp-b-end"></p>
           <button type="submit">Compare</button>
         </form>
         <p class="error" id="cmp-error"></p>
-        <div id="cmp-notices"></div>
-        <div class="cmp-grid" id="cmp-result"></div>
+        <div id="cmp-state" class="nodata-box" hidden>
+          <p id="cmp-state-text"></p>
+          <div class="toolbar">
+            <button id="cmp-change" class="secondary">Change period</button>
+            <button id="cmp-clear" class="secondary">Clear filter</button>
+            <button id="cmp-retry">Retry</button>
+          </div>
+        </div>
+        <div id="cmp-result"></div>
       </div>
+    </section>
+
+    <!-- Drill-down -->
+    <section id="view-drill" class="view" hidden>
+      <button class="secondary" id="drill-back">← Back to chart</button>
+      <h2 id="drill-title"></h2>
+      <p class="muted" id="drill-meta"></p>
+      <div id="drill-state" class="nodata-box" hidden>
+        <p id="drill-state-text"></p>
+        <div class="toolbar"><button id="drill-back2" class="secondary">Back to chart</button>
+          <button id="drill-retry">Retry</button></div>
+      </div>
+      <p id="drill-summary"></p>
+      <div id="drill-list" class="records"></div>
     </section>
 
     <!-- Báo cáo -->
     <section id="view-reports" class="view" hidden>
-      <h2>New report</h2>
       <form id="report-form" class="stack">
+        <h2>New report</h2>
         <fieldset><legend>KPIs</legend><div class="checks" id="report-kpis"></div></fieldset>
-        <label>Period <select id="report-period"></select></label>
-        <label>Name (optional) <input type="text" id="report-name" placeholder="Default: KPI names and period"></label>
-        <button type="submit">Generate PDF</button>
+        <label>Period
+          <select id="report-period">
+            <option value="today">Today</option><option value="last_7_days" selected>Last 7 days</option>
+            <option value="last_30_days">Last 30 days</option><option value="this_month">This month</option>
+            <option value="custom">Custom range</option>
+          </select>
+        </label>
+        <div class="two" id="report-custom" hidden>
+          <label>Start date <input type="date" id="report-start"></label>
+          <label>End date <input type="date" id="report-end"></label>
+        </div>
+        <div class="toolbar">
+          <button type="submit">Generate PDF</button>
+          <label class="inline">or schedule
+            <select id="schedule-frequency"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option></select>
+          </label>
+          <button type="button" class="secondary" id="schedule-btn">Schedule</button>
+        </div>
         <p class="error" id="report-error"></p>
+        <p class="success" id="report-success" hidden></p>
       </form>
       <h2>My reports</h2>
       <ul class="list" id="reports-mine"></ul>
       <h2>Shared with me</h2>
       <ul class="list" id="reports-shared"></ul>
-
       <h2>Scheduled reports</h2>
       <ul class="list" id="schedules"></ul>
-      <form id="schedule-form" class="stack">
-        <h3 id="schedule-form-title">New schedule</h3>
-        <fieldset><legend>KPIs</legend><div class="checks" id="schedule-kpis"></div></fieldset>
-        <label>Period <select id="schedule-period"></select></label>
-        <label>How often
-          <select id="schedule-frequency"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option></select>
-        </label>
-        <label>First run <input type="datetime-local" id="schedule-first" required></label>
-        <label>Name (optional) <input type="text" id="schedule-name"></label>
-        <div class="toolbar">
-          <button type="submit">Save schedule</button>
-          <button type="button" class="secondary" id="schedule-cancel-edit" hidden>Stop editing</button>
-        </div>
-        <p class="error" id="schedule-error"></p>
-      </form>
     </section>
 
     <!-- Một báo cáo -->
     <section id="view-report" class="view" hidden>
-      <a href="#/reports" class="back">← Back to reports</a>
+      <a href="#/reports" class="back" id="rep-back">← Back to reports</a>
       <h2 id="rep-name"></h2>
       <p class="muted" id="rep-meta"></p>
-      <table class="kpi-table"><tbody id="rep-kpis"></tbody></table>
-      <div class="toolbar"><a class="button" id="rep-download">Download PDF</a>
+      <div class="toolbar"><a class="button" id="rep-download" target="_blank">Download PDF</a>
         <button class="danger" id="rep-delete" hidden>Delete report</button></div>
+      <iframe id="rep-pdf" class="pdf" title="PDF report"></iframe>
       <div id="rep-share"></div>
-      <div class="stack notes-box">
+      <div class="stack notes-box" id="notes-box">
         <h3>Notes</h3>
         <ul class="list" id="rep-notes"></ul>
         <form id="note-form" hidden>
-          <label>Add a note <textarea id="note-body" rows="3" maxlength="1000"></textarea></label>
+          <label>Add a note <textarea id="note-body" rows="3"></textarea></label>
+          <p class="muted" id="note-count">0 / 1,000</p>
           <button type="submit">Post note</button>
         </form>
-        <p class="muted" id="note-readonly" hidden>You received this report personally, so you can read notes but not write them.</p>
         <p class="error" id="note-error"></p>
       </div>
     </section>
 
-    <!-- Nhóm -->
-    <section id="view-groups" class="view" hidden>
-      <h2>My groups</h2>
-      <ul class="list" id="groups-list"></ul>
-      <form id="group-form" class="stack">
-        <label>New group name <input type="text" id="group-name" maxlength="60"></label>
-        <button type="submit">Create group</button>
-        <p class="error" id="group-error"></p>
-      </form>
-    </section>
-
-    <section id="view-group" class="view" hidden>
-      <a href="#/groups" class="back" id="group-back">← Back to groups</a>
-      <h2 id="grp-name"></h2>
-      <p class="muted" id="grp-meta"></p>
-      <ul class="list" id="grp-members"></ul>
-      <div id="grp-manage" class="stack" hidden>
-        <h3>Add a member</h3>
-        <label>Search by name or email <input type="search" id="grp-search" placeholder="e.g. Hoa or hoa@"></label>
-        <ul class="list" id="grp-results"></ul>
-        <h3>Group settings</h3>
-        <label>Rename <input type="text" id="grp-rename" maxlength="60"></label>
-        <button class="secondary" id="grp-rename-btn">Save name</button>
-        <label>Change Group Owner <select id="grp-owner"></select></label>
-        <button class="secondary" id="grp-owner-btn">Change owner</button>
-        <button class="danger" id="grp-delete">Delete group</button>
-      </div>
-      <div class="toolbar"><button class="danger" id="grp-leave" hidden>Leave group</button></div>
-      <p class="error" id="grp-error"></p>
-    </section>
-
-    <!-- Cảnh báo và thông báo -->
-    <section id="view-alerts" class="view" hidden>
-      <h2>Notifications</h2>
-      <ul class="list" id="notifications"></ul>
-      <h2>My alert rules</h2>
-      <ul class="list" id="rules"></ul>
-      <form id="rule-form" class="stack">
-        <h3 id="rule-form-title">New rule</h3>
-        <label>KPI <select id="rule-kpi"></select></label>
-        <label>Condition <select id="rule-condition"><option value="below">goes below</option><option value="above">goes above</option></select></label>
-        <label><span id="rule-threshold-label">Number</span> <input type="text" inputmode="decimal" id="rule-threshold"></label>
-        <p class="muted">Rules check each day's value after every data refresh.</p>
-        <div class="toolbar">
-          <button type="submit">Save rule</button>
-          <button type="button" class="secondary" id="rule-cancel-edit" hidden>Stop editing</button>
-        </div>
-        <p class="error" id="rule-error"></p>
-      </form>
-    </section>
-
-    <!-- Hồ sơ -->
-    <section id="view-profile" class="view" hidden>
-      <h2>Email notifications</h2>
-      <p class="muted" id="profile-email"></p>
-      <label class="switch"><input type="checkbox" id="set-alert"> Email me when an alert is triggered</label>
-      <label class="switch"><input type="checkbox" id="set-share"> Email me when a report is shared with me</label>
-      <p class="muted">In-app notifications are always on.</p>
-    </section>
-
-    <!-- Danh sách snapshot -->
+    <!-- Snapshot -->
     <section id="view-snapshots" class="view" hidden>
       <h2>My snapshots</h2>
       <ul class="list" id="snap-mine"></ul>
       <h2>Shared with me</h2>
       <ul class="list" id="snap-shared"></ul>
     </section>
-
-    <!-- Xem một snapshot -->
     <section id="view-snapshot" class="view" hidden>
-      <a href="#/snapshots" class="back">← Back to snapshots</a>
+      <a href="#/snapshots" class="back" id="snap-back">← Back to snapshots</a>
       <h2 id="snap-name"></h2>
       <p class="muted" id="snap-meta"></p>
       <div class="grid" id="snap-widgets"></div>
       <div id="snap-share"></div>
     </section>
 
-    <!-- Upload (Admin) -->
+    <!-- Cảnh báo -->
+    <section id="view-alerts" class="view" hidden>
+      <form id="rule-form" class="stack">
+        <h2>New alert rule</h2>
+        <label>KPI <select id="rule-kpi"></select></label>
+        <label>Condition <select id="rule-condition"><option value="above">goes above</option><option value="below">goes below</option></select></label>
+        <label><span id="rule-threshold-label">Number</span> <input type="text" inputmode="decimal" id="rule-threshold"></label>
+        <p class="muted">Rules are checked against the latest full day after every data refresh (every 5 minutes or when a file is approved).</p>
+        <button type="submit">Save rule</button>
+        <p class="error" id="rule-error"></p>
+      </form>
+      <h2>My alert rules</h2>
+      <ul class="list" id="rules"></ul>
+    </section>
+
+    <section id="view-notifications" class="view" hidden>
+      <h2>Notifications</h2>
+      <ul class="list" id="notifications"></ul>
+    </section>
+
+    <section id="view-profile" class="view" hidden>
+      <h2>Profile</h2>
+      <p id="profile-who"></p>
+      <div id="profile-email-box" class="stack">
+        <h3>Email notifications</h3>
+        <label class="switch"><input type="checkbox" id="set-alert"> Email me when an alert is triggered</label>
+        <p class="muted">In-app alerts are always on. Emails for shared reports and scheduled reports are always sent.</p>
+      </div>
+    </section>
+
+    <!-- Nhóm của tôi (Business User, chỉ xem) -->
+    <section id="view-mygroups" class="view" hidden>
+      <h2>My groups</h2>
+      <p class="muted">Groups are managed by the User Administrator. You can share reports and snapshots with these groups.</p>
+      <div id="mygroups"></div>
+    </section>
+
+    <!-- User Administrator -->
+    <section id="view-groups" class="view" hidden>
+      <h2>Group management</h2>
+      <form id="group-form" class="stack">
+        <label>New group name (1–50 characters) <input type="text" id="group-name"></label>
+        <button type="submit">Create group</button>
+        <p class="error" id="group-error"></p>
+      </form>
+      <ul class="list" id="groups-list"></ul>
+    </section>
+    <section id="view-group" class="view" hidden>
+      <a href="#/groups" class="back">← Back to groups</a>
+      <h2 id="grp-name"></h2>
+      <div class="stack">
+        <label>Rename <input type="text" id="grp-rename"></label>
+        <div class="toolbar"><button class="secondary" id="grp-rename-btn">Save name</button>
+          <button class="danger" id="grp-delete">Delete group</button></div>
+      </div>
+      <h3>Members</h3>
+      <ul class="list" id="grp-members"></ul>
+      <div class="stack">
+        <h3>Add a member</h3>
+        <label>Search active users by name or email <input type="search" id="grp-search" placeholder="e.g. Yuki or yuki@"></label>
+        <ul class="list" id="grp-results"></ul>
+      </div>
+      <p class="error" id="grp-error"></p>
+    </section>
+    <section id="view-accounts" class="view" hidden>
+      <h2>User accounts</h2>
+      <p class="error" id="acc-error"></p>
+      <ul class="list" id="accounts-list"></ul>
+    </section>
+    <section id="view-memberlog" class="view" hidden>
+      <h2>Membership Activity Log</h2>
+      <form id="log-filter" class="filters4">
+        <label>Group <select id="log-group"><option value="">All groups</option></select></label>
+        <label>User <select id="log-user"><option value="">All users</option></select></label>
+        <label>From <input type="date" id="log-start"></label>
+        <label>To <input type="date" id="log-end"></label>
+      </form>
+      <p class="error" id="log-error"></p>
+      <ul class="list" id="memberlog"></ul>
+    </section>
+
+    <!-- Data Manager -->
     <section id="view-upload" class="view" hidden>
-      <h2>Upload orders file</h2>
-      <form id="upload-form">
-        <input type="file" name="file" accept=".csv" required>
+      <h2>Upload a data file</h2>
+      <form id="upload-form" class="stack">
+        <input type="file" name="file" id="upload-file" required>
+        <p class="muted">Supported type: .csv with orders, customers or app sessions. A file with any invalid row is rejected.</p>
         <button type="submit">Upload</button>
       </form>
-      <pre id="upload-result" hidden></pre>
-
-      <h2>User accounts</h2>
-      <ul class="list" id="adm-users"></ul>
-      <h2>All groups</h2>
-      <ul class="list" id="adm-groups"></ul>
-      <h2>All notes</h2>
-      <ul class="list" id="adm-notes"></ul>
-      <h2>Activity log</h2>
-      <ul class="list" id="adm-activity"></ul>
+      <div id="upload-result"></div>
+    </section>
+    <section id="view-history" class="view" hidden>
       <h2>Upload history</h2>
-      <ul class="list" id="adm-uploads"></ul>
+      <div class="search-row"><input type="search" id="hist-search" placeholder="Search by file name" aria-label="Search by file name">
+        <button class="secondary" id="hist-clear" hidden>Clear search</button></div>
+      <p class="error" id="hist-error"></p>
+      <ul class="list" id="history"></ul>
+    </section>
+    <section id="view-actionlog" class="view" hidden>
+      <h2>Action log</h2>
+      <p class="muted">Read-only record of every PDF export and dashboard capture.</p>
+      <div class="search-row"><input type="search" id="alog-search" placeholder="Filter by member name" aria-label="Filter by member name">
+        <button class="secondary" id="alog-clear" hidden>Clear filter</button></div>
+      <ul class="list" id="actionlog"></ul>
+    </section>
+    <section id="view-logitem" class="view" hidden>
+      <a href="#/actionlog" class="back">← Back to action log</a>
+      <h2 id="li-name"></h2>
+      <p class="muted" id="li-meta"></p>
+      <p class="notice" id="li-copy" hidden></p>
+      <div id="li-body"></div>
+    </section>
 
+    <!-- Công cụ demo -->
+    <section id="view-demo" class="view" hidden>
       <h2>Demo tools</h2>
-      <p class="muted">For demos only. Replay checks alert rules day by day, as if each day had a refresh.</p>
+      <p class="muted">Prototype only, not part of the SRS. Use these to show failure paths and background jobs.</p>
       <div class="toolbar">
-        <button id="dev-replay" class="secondary">Replay alerts 1 to 7 Nov</button>
-        <label class="switch"><input type="checkbox" id="dev-mail"> Simulate mail server failure</label>
-        <label class="switch"><input type="checkbox" id="dev-pdf"> Simulate PDF failure</label>
+        <button class="secondary" id="demo-refresh">Run data refresh now</button>
+        <button class="secondary" id="demo-mail">Process email queue now</button>
+        <button class="secondary" id="demo-schedules">Run my scheduled reports now</button>
       </div>
-      <pre id="dev-result" hidden></pre>
-      <h2>Fake mailbox</h2>
-      <ul class="list" id="dev-mailbox"></ul>
+      <p class="muted" id="demo-result"></p>
+      <h3>Simulate failures</h3>
+      <div id="demo-switches"></div>
+      <h3>Fake Email Service mailbox</h3>
+      <ul class="list" id="demo-mailbox"></ul>
     </section>
 
     <section id="view-error" class="view" hidden>
       <h2>No access</h2>
       <p id="error-text"></p>
-      <a href="#/dashboard" class="back">Back to dashboard</a>
+      <a href="#/" class="back">Back to start</a>
     </section>
   </main>
+
+  <p class="toast" id="toast" hidden></p>
 
   <!-- Danh mục widget -->
   <dialog id="catalogue">
     <form method="dialog" id="catalogue-form">
       <h2>Widget catalogue</h2>
-      <p class="muted" id="catalogue-period"></p>
       <input type="search" id="catalogue-search" placeholder="Search widgets by name" aria-label="Search widgets">
       <div id="catalogue-list"></div>
       <p class="error" id="catalogue-error"></p>
       <div class="dialog-actions">
+        <button type="button" id="catalogue-cancel" class="secondary">Close</button>
         <button type="button" id="catalogue-default" class="secondary">Reset to default</button>
-        <button type="button" id="catalogue-cancel" class="secondary">Cancel</button>
         <button type="submit" id="catalogue-save">Save</button>
       </div>
     </form>
   </dialog>
 
+  <!-- Custom range -->
+  <dialog id="custom-range">
+    <form method="dialog" id="custom-form">
+      <h2>Custom range</h2>
+      <div class="two">
+        <label>Start date <input type="date" id="custom-start" required></label>
+        <label>End date <input type="date" id="custom-end" required></label>
+      </div>
+      <p class="error" id="custom-error"></p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="custom-cancel">Close</button>
+        <button type="submit">Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Xác nhận khi một số KPI không có dữ liệu -->
-  <dialog id="confirm-skip">
+  <dialog id="confirm-partial">
     <h2>Some KPIs have no data</h2>
-    <p id="confirm-skip-text"></p>
-    <ul id="confirm-skip-list"></ul>
+    <p id="confirm-partial-text"></p>
+    <ul id="confirm-partial-list"></ul>
     <div class="dialog-actions">
-      <button class="secondary" id="confirm-skip-cancel">Cancel</button>
-      <button id="confirm-skip-ok">Generate without them</button>
+      <button class="secondary" id="confirm-partial-cancel">Cancel</button>
+      <button id="confirm-partial-ok">Generate without them</button>
     </div>
   </dialog>
 
-  <!-- Drill-down -->
-  <dialog id="drill">
-    <h2 id="drill-title"></h2>
-    <p class="muted" id="drill-meta"></p>
-    <p id="drill-summary"></p>
-    <div id="drill-list" class="records"></div>
-    <div class="dialog-actions"><button id="drill-back">Back to chart</button></div>
+  <!-- Xác nhận chung -->
+  <dialog id="confirm">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button class="secondary" id="confirm-cancel">Cancel</button>
+      <button id="confirm-ok">Confirm</button>
+    </div>
   </dialog>
 
   <script src="/static/app.js"></script>

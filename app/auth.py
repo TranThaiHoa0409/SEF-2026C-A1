@@ -1,4 +1,11 @@
-"""Đăng nhập bằng tài khoản mẫu, phiên 30 phút, và một hàm kiểm tra quyền dùng chung."""
+"""Đăng nhập, phiên 30 phút, và một hàm kiểm tra quyền dùng chung (NFR-03, NFR-04).
+
+- Đăng nhập bằng email và mật khẩu. Mật khẩu lưu dạng PBKDF2-SHA256 có salt riêng cho từng người.
+- Prototype giữ thêm lối vào nhanh bằng tài khoản mẫu (chỉ để demo, không phải yêu cầu của SRS).
+- Tài khoản Deactivated không đăng nhập được; phiên đang mở bị kết thúc ngay.
+"""
+import hashlib
+import hmac
 import secrets
 from datetime import datetime, timedelta
 from typing import Optional
@@ -9,31 +16,55 @@ from . import config, db
 
 COOKIE_NAME = "bb_session"
 NO_ACCESS = "No access: you do not have permission to view or change this item."
-ADMIN_ROLE = "System Administrator"
+BUSINESS_USER = "Business User"
+USER_ADMIN = "User Administrator"
+DATA_MANAGER = "Data Manager"
+ROLES = (BUSINESS_USER, USER_ADMIN, DATA_MANAGER)
 FMT = "%Y-%m-%d %H:%M:%S"
+PBKDF2_ROUNDS = 200_000
 
 
 def now() -> datetime:
-    """Giờ thật cho phiên đăng nhập (test thay bằng giờ giả)."""
-    return datetime.now()
+    """Giờ cho phiên đăng nhập (test thay bằng giờ giả)."""
+    return config.now()
+
+
+def hash_password(password: str, salt_hex: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), PBKDF2_ROUNDS).hex()
 
 
 def list_accounts() -> list[dict]:
+    """Tài khoản mẫu cho lối vào nhanh (không gồm mật khẩu)."""
     with db.get_conn() as conn:
-        rows = conn.execute("SELECT id, name, email, system_role, is_active FROM users ORDER BY id").fetchall()
-    return [dict(r) | {"is_active": bool(r["is_active"])} for r in rows]
+        rows = conn.execute("SELECT id, name, email, system_role, status FROM users ORDER BY id").fetchall()
+    return [dict(r) for r in rows]
 
 
-def login(user_id: str) -> tuple[str, dict]:
+def _start_session(conn, user) -> str:
+    if user["status"] != "Active":
+        raise HTTPException(403, "This account has been deactivated and cannot sign in.")
+    token = secrets.token_urlsafe(24)
+    conn.execute("INSERT INTO auth_sessions VALUES (?,?,?)", (token, user["id"], now().strftime(FMT)))
+    return token
+
+
+def login_password(email: str, password: str) -> tuple[str, dict]:
+    with db.get_conn() as conn:
+        user = conn.execute("SELECT * FROM users WHERE LOWER(email) = ?", ((email or "").strip().lower(),)).fetchone()
+        ok = user is not None and hmac.compare_digest(
+            hash_password(password or "", user["password_salt"]), user["password_hash"])
+        if not ok:
+            raise HTTPException(401, "The email or password is incorrect.")
+        return _start_session(conn, user), _user_dict(user)
+
+
+def login_sample(user_id: str) -> tuple[str, dict]:
+    """Lối vào nhanh bằng tài khoản mẫu, chỉ cho prototype."""
     with db.get_conn() as conn:
         user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         if user is None:
             raise HTTPException(404, "Account not found.")
-        if not user["is_active"]:
-            raise HTTPException(403, "This account has been deactivated and cannot sign in.")
-        token = secrets.token_urlsafe(24)
-        conn.execute("INSERT INTO auth_sessions VALUES (?,?,?)", (token, user_id, now().strftime(FMT)))
-    return token, _user_dict(user)
+        return _start_session(conn, user), _user_dict(user)
 
 
 def logout(token: Optional[str]) -> None:
@@ -43,8 +74,7 @@ def logout(token: Optional[str]) -> None:
 
 
 def _user_dict(row) -> dict:
-    return {"id": row["id"], "name": row["name"], "email": row["email"],
-            "system_role": row["system_role"], "is_admin": row["system_role"] == ADMIN_ROLE}
+    return {"id": row["id"], "name": row["name"], "email": row["email"], "system_role": row["system_role"]}
 
 
 def current_user(bb_session: Optional[str] = Cookie(default=None)) -> dict:
@@ -59,7 +89,7 @@ def current_user(bb_session: Optional[str] = Cookie(default=None)) -> dict:
         if row is None:
             raise HTTPException(401, "Please sign in.")
         idle = now() - datetime.strptime(row["last_seen"], FMT)
-        if idle > timedelta(minutes=config.SESSION_TIMEOUT_MINUTES) or not row["is_active"]:
+        if idle > timedelta(minutes=config.SESSION_TIMEOUT_MINUTES) or row["status"] != "Active":
             conn.execute("DELETE FROM auth_sessions WHERE token = ?", (bb_session,))
             raise HTTPException(401, "Your session has ended. Please sign in again.")
         conn.execute("UPDATE auth_sessions SET last_seen = ? WHERE token = ?", (now().strftime(FMT), bb_session))
@@ -68,55 +98,51 @@ def current_user(bb_session: Optional[str] = Cookie(default=None)) -> dict:
 
 # ------------------------------------------------------------------ phân quyền
 
-def is_shared_with(item_type: str, item_id: int, user_id: str) -> bool:
-    """Mục được chia sẻ cho người này, trực tiếp hoặc qua một nhóm người này đang thuộc."""
-    with db.get_conn() as conn:
-        row = conn.execute(
-            "SELECT 1 FROM shares s WHERE s.item_type = ? AND s.item_id = ? AND ("
-            " (s.target_type = 'user' AND s.target_id = ?) OR"
-            " (s.target_type = 'group' AND s.target_id IN"
-            "   (SELECT group_id FROM group_members WHERE user_id = ?)))",
-            (item_type, item_id, user_id, user_id),
-        ).fetchone()
+def in_shared_group(conn, item_type: str, item_id: int, user_id: str) -> bool:
+    """Mục được chia sẻ cho một nhóm mà người này đang là thành viên."""
+    row = conn.execute(
+        "SELECT 1 FROM shares s JOIN group_members m ON m.group_id = s.group_id"
+        " WHERE s.item_type = ? AND s.item_id = ? AND m.user_id = ?", (item_type, item_id, user_id)).fetchone()
     return row is not None
 
 
-def _shared_via_group(report_id: int, user_id: str) -> bool:
-    from . import notes
+def _shared(item_type: str, item_id: int, user_id: str) -> bool:
     with db.get_conn() as conn:
-        return notes.shared_via_group(conn, report_id, user_id)
+        return in_shared_group(conn, item_type, item_id, user_id)
 
 
 def can(user: dict, action: str, item: Optional[dict] = None) -> bool:
-    """Một chỗ duy nhất quyết định quyền. Các bước sau thêm action mới vào đây."""
-    if action in ("upload_data", "view_upload_history"):
-        return user["is_admin"]
-    if action in ("dev_tools", "admin"):
-        return user["is_admin"]
+    """Một chỗ duy nhất quyết định quyền."""
+    role = user["system_role"]
+    business = role == BUSINESS_USER
+    # Màn hình theo vai trò
+    if action == "business":        # dashboard, analytics, báo cáo, cảnh báo, snapshot
+        return business
+    if action == "user_admin":      # nhóm, tài khoản, Membership Activity Log
+        return role == USER_ADMIN
+    if action == "data_manager":    # upload, upload history, action log
+        return role == DATA_MANAGER
     if item is None:
         return False
-    # Nhóm: item là nhóm có owner_id và member_ids.
-    if action == "view_group":
-        return user["is_admin"] or user["id"] in item["member_ids"]
-    if action == "manage_group":
-        return user["is_admin"] or item["owner_id"] == user["id"]
-    if action == "leave_group":
-        return user["id"] in item["member_ids"]
-    # Ghi chú: write_note nhận báo cáo; edit/delete nhận ghi chú (có report_id, report_owner_id, author_id).
-    if action == "write_note":
-        return item["owner_id"] == user["id"] or _shared_via_group(item["id"], user["id"])
-    if action in ("edit_note", "delete_note"):
-        can_view = item["report_owner_id"] == user["id"] or is_shared_with("report", item["report_id"], user["id"])
-        if action == "edit_note":
-            return can_view and item["author_id"] == user["id"]
-        return user["is_admin"] or (can_view and user["id"] in (item["author_id"], item["report_owner_id"]))
+    if action == "view_group":      # item: nhóm có member_ids
+        return role == USER_ADMIN or (business and user["id"] in item["member_ids"])
     if action in ("view_snapshot", "view_report"):
+        if item.get("deleted_at") or not business:
+            return False
         kind = action.removeprefix("view_")
-        return item["owner_id"] == user["id"] or is_shared_with(kind, item["id"], user["id"])
-    if action in ("delete_snapshot", "share_snapshot", "delete_report", "share_report",
-                  "manage_schedule", "manage_rule"):
-        key = "user_id" if action == "manage_rule" else "owner_id"
-        return item[key] == user["id"]
+        return item["owner_id"] == user["id"] or _shared(kind, item["id"], user["id"])
+    if action == "write_note":      # item: báo cáo
+        return can(user, "view_report", item)
+    if action in ("edit_note", "delete_note"):   # item: ghi chú có report (dict báo cáo) và author_id
+        if not can(user, "view_report", item["report"]):
+            return False
+        if action == "edit_note":
+            return item["author_id"] == user["id"]
+        return user["id"] in (item["author_id"], item["report"]["owner_id"])
+    if action in ("delete_snapshot", "share_snapshot", "delete_report", "share_report", "manage_schedule"):
+        return business and item["owner_id"] == user["id"] and not item.get("deleted_at")
+    if action == "manage_rule":
+        return business and item["user_id"] == user["id"]
     return False
 
 

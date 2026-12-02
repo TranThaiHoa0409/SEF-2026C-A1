@@ -1,0 +1,110 @@
+order_id,order_datetime,customer_id,region,city,product_category,product_name,sales_channel,device,payment_method,discount_code,unit_price,quantity,discount_amount,order_value,status
+O015512,2026-12-01 00:17:26,C04164,North,Ha Long,Equipment,Hand Grinder,Marketplace,Desktop,Card,,38.50,2,0.00,77.00,completed
+O015513,2026-12-01 00:46:30,C01288,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Website,Mobile,Card,,14.50,1,0.00,14.50,completed
+O015514,2026-12-01 01:43:05,C07817,Central,Hue,Equipment,Phin Filter Set,Mobile Web,Mobile,Card,,9.90,1,0.00,9.90,completed
+O015515,2026-12-01 02:23:06,C04400,South,Can Tho,Coffee Beans,Arabica Beans 500g,Marketplace,Desktop,Card,,14.50,1,0.00,14.50,completed
+O015516,2026-12-01 05:47:20,C04298,South,Ho Chi Minh City,Coffee Beans,Single Origin Da Lat 250g,Marketplace,Mobile,E-wallet,,16.80,1,0.00,16.80,completed
+O015517,2026-12-01 06:02:52,C01512,Central,Da Nang,Merchandise,Tote Bag,Marketplace,Mobile,Card,,6.90,1,0.00,6.90,completed
+O015518,2026-12-01 07:04:18,C02605,South,Ho Chi Minh City,Coffee Beans,Espresso Blend 1kg,Website,Desktop,E-wallet,,24.00,1,0.00,24.00,cancelled
+O015519,2026-12-01 07:06:50,C00168,Central,Da Nang,Coffee Beans,Arabica Beans 500g,Marketplace,Mobile,E-wallet,,14.50,2,0.00,29.00,cancelled
+O015520,2026-12-01 07:09:32,C08149,South,Vung Tau,Equipment,Phin Filter Set,Marketplace,Desktop,Card,,9.90,1,0.00,9.90,completed
+O015521,2026-12-01 08:13:42,C00500,South,Vung Tau,Equipment,Hand Grinder,Mobile Web,Mobile,E-wallet,COFFEE10,38.50,1,3.85,34.65,completed
+O015522,2026-12-01 08:24:52,C04200,North,Ha Noi,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,E-wallet,,11.90,2,0.00,23.80,refunded
+O015523,2026-12-01 08:45:35,C06548,South,Vung Tau,Coffee Beans,Robusta Beans 500g,Website,Desktop,Card,,11.90,1,0.00,11.90,refunded
+O015524,2026-12-01 08:48:13,C03282,North,Ha Long,Coffee Beans,Espresso Blend 1kg,Website,Mobile,Card,WELCOME,24.00,3,10.80,61.20,completed
+O015525,2026-12-01 09:11:18,C01991,North,Hai Phong,Equipment,Phin Filter Set,Mobile Web,Mobile,Card,FREESHIP,9.90,1,0.50,9.40,completed
+O015526,2026-12-01 09:21:43,C03680,South,Can Tho,Equipment,Hand Grinder,Marketplace,Desktop,Card,,38.50,1,0.00,38.50,completed
+O015527,2026-12-01 09:23:14,C03602,North,Ha Noi,Coffee Beans,Arabica Beans 500g,Mobile Web,Desktop,Card,,14.50,3,0.00,43.50,completed
+O015528,2026-12-01 09:50:05,C00913,South,Ho Chi Minh City,Equipment,Phin Filter Set,Website,Tablet,E-wallet,,9.90,2,0.00,19.80,completed
+O015529,2026-12-01 09:59:08,C01431,South,Ho Chi Minh City,Coffee Beans,Arabica Beans 500g,Website,Mobile,E-wallet,,14.50,1,0.00,14.50,completed
+O015530,2026-12-01 10:12:37,C00441,North,Ha Noi,Coffee Beans,Espresso Blend 1kg,Website,Desktop,E-wallet,,24.00,2,0.00,48.00,completed
+O015531,2026-12-01 10:13:38,C00492,North,Hai Phong,Coffee Beans,Arabica Beans 500g,Marketplace,Desktop,Card,,14.50,1,0.00,14.50,completed
+O015532,2026-12-01 10:23:59,C02605,South,Ho Chi Minh City,Subscription,Monthly Beans Box,Marketplace,Tablet,Cash on delivery,,30.94,2,0.00,61.88,cancelled
+O015533,2026-12-01 10:26:35,C00147,South,Vung Tau,Coffee Beans,Espresso Blend 1kg,Website,Mobile,Card,,24.00,1,0.00,24.00,completed
+O015534,2026-12-01 10:43:08,C03277,South,Can Tho,Coffee Beans,Robusta Beans 500g,Marketplace,Desktop,Card,,11.90,1,0.00,11.90,completed
+O015535,2026-12-01 10:59:46,C03951,South,Vung Tau,Equipment,Cold Brew Kit,Mobile Web,Desktop,Card,,29.90,1,0.00,29.90,completed
+O015536,2026-12-01 11:12:04,C07274,Central,Da Nang,Equipment,Phin Filter Set,Mobile Web,Mobile,Cash on delivery,,9.90,1,0.00,9.90,cancelled
+O015537,2026-12-01 11:14:44,C02900,North,Hai Phong,Coffee Beans,Arabica Beans 500g,Website,Desktop,E-wallet,,14.50,1,0.00,14.50,refunded
+O015538,2026-12-01 11:14:58,C07313,Central,Hue,Coffee Beans,Robusta Beans 500g,Mobile Web,Desktop,E-wallet,,11.90,1,0.00,11.90,completed
+O015539,2026-12-01 11:16:45,C01352,South,Ho Chi Minh City,Coffee Beans,Arabica Beans 500g,Mobile Web,Tablet,Card,,14.50,1,0.00,14.50,completed
+O015540,2026-12-01 11:25:06,C03530,North,Hai Phong,Coffee Beans,Robusta Beans 500g,Website,Mobile,Card,,11.90,1,0.00,11.90,completed
+O015541,2026-12-01 11:47:19,C02796,South,Vung Tau,Coffee Beans,Robusta Beans 500g,Website,Desktop,Card,,11.90,1,0.00,11.90,completed
+O015542,2026-12-01 11:58:08,C00474,North,Hai Phong,Equipment,Cold Brew Kit,Website,Desktop,Cash on delivery,,29.90,1,0.00,29.90,completed
+O015543,2026-12-01 12:02:04,C03789,North,Ha Noi,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,Card,,11.90,2,0.00,23.80,completed
+O015544,2026-12-01 12:16:49,C02762,South,Can Tho,Coffee Beans,Robusta Beans 500g,Website,Tablet,Cash on delivery,,11.90,1,0.00,11.90,completed
+O015545,2026-12-01 12:25:26,C04772,North,Ha Long,Equipment,Moka Pot,Mobile Web,Mobile,Card,COFFEE10,47.19,2,9.44,84.94,completed
+O015546,2026-12-01 12:38:06,C02177,South,Can Tho,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,Bank transfer,,11.90,1,0.00,11.90,completed
+O015547,2026-12-01 12:39:28,C04471,North,Ha Long,Coffee Beans,Espresso Blend 1kg,Mobile Web,Mobile,Card,COFFEE10,24.00,1,2.40,21.60,completed
+O015548,2026-12-01 12:53:16,C04201,South,Can Tho,Coffee Beans,Robusta Beans 500g,Website,Desktop,E-wallet,WELCOME,11.90,1,1.78,10.12,completed
+O015549,2026-12-01 13:02:30,C04913,South,Vung Tau,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,Cash on delivery,COFFEE10,11.90,1,1.19,10.71,completed
+O015550,2026-12-01 13:45:53,C00316,North,Hai Phong,Coffee Beans,Arabica Beans 500g,Website,Mobile,Cash on delivery,,14.50,1,0.00,14.50,completed
+O015551,2026-12-01 14:01:56,C03373,North,Hai Phong,Coffee Beans,Robusta Beans 500g,Mobile Web,Desktop,Bank transfer,FREESHIP,11.90,2,1.19,22.61,completed
+O015552,2026-12-01 14:12:30,C01035,South,Ho Chi Minh City,Coffee Beans,Arabica Beans 500g,Website,Mobile,E-wallet,,14.50,1,0.00,14.50,completed
+O015553,2026-12-01 14:30:58,C04354,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Website,Mobile,Cash on delivery,,14.50,1,0.00,14.50,completed
+O015554,2026-12-01 14:39:06,C02513,South,Vung Tau,Coffee Beans,Espresso Blend 1kg,Marketplace,Mobile,Card,FREESHIP,24.00,1,1.20,22.80,completed
+O015555,2026-12-01 14:59:14,C02832,Central,Nha Trang,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,E-wallet,,11.90,2,0.00,23.80,completed
+O015556,2026-12-01 15:08:29,C01125,South,Ho Chi Minh City,Merchandise,Ceramic Mug,Website,Desktop,E-wallet,,8.50,1,0.00,8.50,completed
+O015557,2026-12-01 15:20:57,C08436,South,Can Tho,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,Card,,11.90,1,0.00,11.90,completed
+O015558,2026-12-01 15:37:23,C07538,Central,Da Nang,Equipment,Phin Filter Set,Marketplace,Mobile,E-wallet,,9.90,1,0.00,9.90,completed
+O015559,2026-12-01 15:38:19,C01093,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Marketplace,Desktop,Card,,14.50,1,0.00,14.50,completed
+O015560,2026-12-01 15:44:07,C02128,North,Ha Noi,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,E-wallet,,11.90,1,0.00,11.90,refunded
+O015561,2026-12-01 15:57:36,C03965,South,Ho Chi Minh City,Coffee Beans,Arabica Beans 500g,Website,Desktop,Card,WELCOME,14.50,2,4.35,24.65,completed
+O015562,2026-12-01 15:58:22,C02774,North,Ha Long,Equipment,Phin Filter Set,Website,Desktop,Card,,9.90,1,0.00,9.90,completed
+O015563,2026-12-01 16:03:57,C00530,North,Ha Long,Equipment,Phin Filter Set,Website,Desktop,Bank transfer,,9.90,1,0.00,9.90,completed
+O015564,2026-12-01 16:24:47,C02849,North,Ha Long,Equipment,Phin Filter Set,Mobile Web,Tablet,Card,,9.90,1,0.00,9.90,completed
+O015565,2026-12-01 16:27:58,C04939,Central,Da Nang,Coffee Beans,Arabica Beans 500g,Marketplace,Mobile,Cash on delivery,,14.50,1,0.00,14.50,completed
+O015566,2026-12-01 16:55:18,C06141,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Website,Desktop,Card,,14.50,1,0.00,14.50,completed
+O015567,2026-12-01 17:19:51,C00047,South,Ho Chi Minh City,Coffee Beans,Robusta Beans 500g,Mobile Web,Mobile,Cash on delivery,,11.90,1,0.00,11.90,completed
+O015568,2026-12-01 17:36:18,C02292,North,Ha Noi,Equipment,Moka Pot,Mobile Web,Mobile,E-wallet,,47.19,1,0.00,47.19,completed
+O015569,2026-12-01 17:56:30,C04118,North,Ha Noi,Coffee Beans,Single Origin Da Lat 250g,Mobile Web,Mobile,Card,,16.80,4,0.00,67.20,completed
+O015570,2026-12-01 18:08:33,C03653,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Mobile Web,Mobile,Bank transfer,,14.50,2,0.00,29.00,refunded
+O015571,2026-12-01 18:13:03,C06190,North,Ha Long,Coffee Beans,Arabica Beans 500g,Mobile Web,Mobile,E-wallet,,14.50,1,0.00,14.50,completed
+O015572,2026-12-01 18:23:46,C04404,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Mobile Web,Mobile,Card,,14.50,1,0.00,14.50,completed
+O015573,2026-12-01 18:27:09,C03987,North,Ha Noi,Equipment,Hand Grinder,Website,Desktop,Cash on delivery,,38.50,1,0.00,38.50,completed
+O015574,2026-12-01 18:38:54,C06826,South,Vung Tau,Coffee Beans,Single Origin Da Lat 250g,Website,Mobile,E-wallet,,16.80,2,0.00,33.60,completed
+O015575,2026-12-01 18:54:18,C00534,Central,Hue,Coffee Beans,Robusta Beans 500g,Mobile Web,Desktop,Cash on delivery,,11.90,3,0.00,35.70,completed
+O015576,2026-12-01 18:59:46,C01969,South,Ho Chi Minh City,Coffee Beans,Espresso Blend 1kg,Website,Desktop,E-wallet,,24.00,1,0.00,24.00,cancelled
+O015577,2026-12-01 19:03:35,C00560,South,Ho Chi Minh City,Equipment,Phin Filter Set,Marketplace,Mobile,E-wallet,,9.90,1,0.00,9.90,completed
+O015578,2026-12-01 19:04:14,C04101,North,Ha Long,Equipment,Cold Brew Kit,Marketplace,Desktop,Card,,29.90,1,0.00,29.90,refunded
+O015579,2026-12-01 19:20:19,C01684,Central,Da Nang,Equipment,Pour-over Kettle,Mobile Web,Desktop,E-wallet,,42.00,1,0.00,42.00,completed
+O015580,2026-12-01 19:21:45,C00979,North,Ha Noi,Equipment,Moka Pot,Website,Mobile,Cash on delivery,,47.19,1,0.00,47.19,completed
+O015581,2026-12-01 19:53:47,C07120,South,Can Tho,Coffee Beans,Single Origin Da Lat 250g,Website,Mobile,Card,,16.80,2,0.00,33.60,completed
+O015582,2026-12-01 20:02:29,C06885,North,Ha Long,Coffee Beans,Arabica Beans 500g,Website,Desktop,E-wallet,WELCOME,14.50,1,2.17,12.33,completed
+O015583,2026-12-01 20:05:10,C02875,South,Ho Chi Minh City,Subscription,Quarterly Gift Box,Marketplace,Mobile,Bank transfer,FREESHIP,79.00,3,11.85,225.15,completed
+O015584,2026-12-01 20:05:47,C07602,North,Hai Phong,Equipment,Cold Brew Kit,Mobile Web,Desktop,E-wallet,,29.90,1,0.00,29.90,completed
+O015585,2026-12-01 20:28:02,C02177,South,Can Tho,Coffee Beans,Arabica Beans 500g,Marketplace,Mobile,E-wallet,,14.50,1,0.00,14.50,cancelled
+O015586,2026-12-01 20:31:04,C05353,Central,Hue,Coffee Beans,Robusta Beans 500g,Website,Tablet,Card,,11.90,1,0.00,11.90,completed
+O015587,2026-12-01 20:34:59,C03068,South,Can Tho,Coffee Beans,Arabica Beans 500g,Mobile Web,Desktop,Card,,14.50,1,0.00,14.50,completed
+O015588,2026-12-01 20:51:14,C00909,North,Ha Long,Equipment,Hand Grinder,Mobile Web,Mobile,E-wallet,,38.50,1,0.00,38.50,completed
+O015589,2026-12-01 20:54:00,C04278,South,Ho Chi Minh City,Equipment,Cold Brew Kit,Website,Desktop,Bank transfer,FREESHIP,29.90,1,1.50,28.40,completed
+O015590,2026-12-01 20:59:20,C01928,North,Ha Noi,Subscription,Monthly Beans Box,Website,Mobile,E-wallet,,30.94,1,0.00,30.94,completed
+O015591,2026-12-01 21:02:55,C07337,North,Hai Phong,Equipment,Phin Filter Set,Marketplace,Mobile,Bank transfer,,9.90,1,0.00,9.90,completed
+O015592,2026-12-01 21:11:07,C05816,South,Vung Tau,Equipment,Phin Filter Set,Mobile Web,Desktop,Card,,9.90,1,0.00,9.90,completed
+O015593,2026-12-01 21:11:27,C08080,South,Can Tho,Coffee Beans,Espresso Blend 1kg,Website,Mobile,E-wallet,,24.00,1,0.00,24.00,completed
+O015594,2026-12-01 21:16:01,C01147,South,Vung Tau,Equipment,Phin Filter Set,Mobile Web,Mobile,Card,,9.90,2,0.00,19.80,completed
+O015595,2026-12-01 21:19:30,C01343,North,Ha Noi,Equipment,Hand Grinder,Website,Mobile,Bank transfer,,38.50,4,0.00,154.00,completed
+O015596,2026-12-01 21:32:35,C02295,Central,Hue,Merchandise,Ceramic Mug,Marketplace,Mobile,Card,,8.50,1,0.00,8.50,completed
+O015597,2026-12-01 21:45:42,C06315,South,Can Tho,Equipment,Moka Pot,Marketplace,Mobile,Card,,47.19,1,0.00,47.19,completed
+O015598,2026-12-01 21:50:17,C00147,South,Vung Tau,Coffee Beans,Arabica Beans 500g,Website,Mobile,Cash on delivery,WELCOME,14.50,2,4.35,24.65,completed
+O015599,2026-12-01 21:56:07,C01895,North,Ha Noi,Coffee Beans,Espresso Blend 1kg,Website,Desktop,Card,COFFEE10,24.00,2,4.80,43.20,completed
+O015600,2026-12-01 22:32:22,C03129,South,Ho Chi Minh City,Coffee Beans,Espresso Blend 1kg,Marketplace,Mobile,E-wallet,,24.00,1,0.00,24.00,completed
+O015601,2026-12-01 22:49:18,C03376,South,Can Tho,Equipment,Cold Brew Kit,Mobile Web,Desktop,E-wallet,COFFEE10,29.90,1,2.99,26.91,completed
+O015602,2026-12-01 23:31:15,C00729,North,Hai Phong,Coffee Beans,Espresso Blend 1kg,Mobile Web,Mobile,Cash on delivery,,24.00,1,0.00,24.00,completed
+O015603,2026-12-01 23:43:47,C08342,South,Vung Tau,Equipment,Moka Pot,Website,Desktop,E-wallet,COFFEE10,47.19,1,4.72,42.47,completed
+O015604,2026-12-02 00:18:05,C03628,North,Ha Long,Equipment,Phin Filter Set,Mobile Web,Mobile,Cash on delivery,,9.90,1,0.00,9.90,completed
+O015605,2026-12-02 00:23:39,C03983,South,Vung Tau,Merchandise,Tote Bag,Website,Mobile,Card,,6.90,1,0.00,6.90,completed
+O015606,2026-12-02 05:23:47,C03450,Central,Nha Trang,Coffee Beans,Single Origin Da Lat 250g,Marketplace,Desktop,Bank transfer,,16.80,4,0.00,67.20,completed
+O015607,2026-12-02 06:13:59,C04956,North,Ha Long,Coffee Beans,Single Origin Da Lat 250g,Mobile Web,Mobile,Bank transfer,,16.80,1,0.00,16.80,completed
+O015608,2026-12-02 07:09:05,C03546,South,Can Tho,Coffee Beans,Robusta Beans 500g,Marketplace,Mobile,Bank transfer,,11.90,3,0.00,35.70,completed
+O015609,2026-12-02 07:24:02,C06603,North,Ha Long,Coffee Beans,Arabica Beans 500g,Mobile Web,Tablet,Cash on delivery,,14.50,1,0.00,14.50,completed
+O015610,2026-12-02 07:25:33,C00216,North,Hai Phong,Equipment,Phin Filter Set,Mobile Web,Tablet,Bank transfer,,9.90,1,0.00,9.90,completed
+O015611,2026-12-02 08:11:17,C01175,Central,Da Nang,Equipment,Hand Grinder,Website,Desktop,E-wallet,,38.50,3,0.00,115.50,completed
+O015612,2026-12-02 08:23:54,C07417,North,Ha Noi,Coffee Beans,Arabica Beans 500g,Mobile Web,Mobile,Card,,14.50,1,0.00,14.50,completed
+O015613,2026-12-02 08:32:18,C01238,South,Ho Chi Minh City,Coffee Beans,Robusta Beans 500g,Website,Mobile,Cash on delivery,,11.90,1,0.00,11.90,completed
+O015614,2026-12-02 08:34:13,C01126,North,Ha Noi,Coffee Beans,Arabica Beans 500g,Website,Mobile,Cash on delivery,,14.50,2,0.00,29.00,completed
+O015615,2026-12-02 08:38:18,C02830,Central,Da Nang,Coffee Beans,Robusta Beans 500g,Marketplace,Mobile,Card,,11.90,3,0.00,35.70,completed
+O015616,2026-12-02 08:58:56,C06380,South,Vung Tau,Coffee Beans,Espresso Blend 1kg,Website,Desktop,E-wallet,,24.00,1,0.00,24.00,completed
+O015617,2026-12-02 09:08:22,C04030,South,Ho Chi Minh City,Coffee Beans,Single Origin Da Lat 250g,Website,Mobile,Card,COFFEE10,16.80,1,1.68,15.12,completed
+O015618,2026-12-02 09:10:32,C06960,Central,Hue,Subscription,Quarterly Gift Box,Mobile Web,Desktop,Cash on delivery,,79.00,3,0.00,237.00,completed
+O015619,2026-12-02 09:27:02,C03811,North,Ha Noi,Coffee Beans,Espresso Blend 1kg,Marketplace,Mobile,Card,,24.00,1,0.00,24.00,completed
+O015620,2026-12-02 09:50:20,C05403,Central,Hue,Coffee Beans,Espresso Blend 1kg,Website,Tablet,E-wallet,WELCOME,24.00,1,3.60,20.40,completed
